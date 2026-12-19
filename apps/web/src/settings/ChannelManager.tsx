@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { CHANNEL_VENDORS, LOCAL_CHANNEL_KINDS, VENDOR_PRESETS, type ChannelDto, type ChannelKind, type ChannelVendor, type ProbeResultDto, type RunnerOptionDto } from '@quilt/core/browser';
+import { Popover } from 'radix-ui';
+import { CHANNEL_VENDORS, LOCAL_CHANNEL_KINDS, VENDOR_PRESETS, type ChannelDto, type ChannelKind, type ChannelModelDto, type ChannelVendor, type ProbeResultDto, type RunnerOptionDto } from '@quilt/core/browser';
 import { api, ApiError, loadConfig } from '@/lib/api';
 import { useToast } from '@/lib/toast';
-import { RefreshCw, Pencil, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, RefreshCw, Pencil, Trash2 } from 'lucide-react';
 import { Button, Field, IconButton, Input, cn } from '@/ui/ui';
 import { Select } from '@/ui/Select';
 import { VendorIcon } from '@/ui/VendorIcon';
@@ -122,7 +123,7 @@ export function ChannelManager({ onCatalog }: { onCatalog?: (items: RunnerOption
         </>
       )}
 
-      {dialog && <ChannelDialog channel={dialog.mode === 'edit' ? dialog.channel : undefined} secretsOk={secretsOk} onClose={closeDialog} onSaved={() => void load()} returnTo={returnFocus} fallback={rootRef} />}
+      {dialog && <ChannelDialog channel={dialog.mode === 'edit' ? dialog.channel : undefined} secretsOk={secretsOk} existing={channels ?? []} onClose={closeDialog} onSaved={() => void load()} returnTo={returnFocus} fallback={rootRef} />}
       {deleting && (
         <ConfirmDialog
           title={t('channels.deleteTitle', { name: deleting.label })}
@@ -256,7 +257,85 @@ function RunnerRow(p: {
 // ---- 添加 / 编辑面板 ----
 // 出错字段按 DOM 顺序：提交失败时焦点落到第一个（INT-003）
 const FIELD_ORDER = ['ch-label', 'ch-endpoint', 'ch-model', 'ch-key'];
-function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: () => void; onSaved: () => void; returnTo?: React.RefObject<HTMLElement | null>; fallback?: React.RefObject<HTMLElement | null> }) {
+
+// 模型多选下拉（v1.67）：可搜索、复选框、多选；只选一项时与旧单选等价。浮层用 Radix Popover（Esc / 点外面关闭 / 焦点归还），
+// 选项卡的勾选态用原生 checkbox（与 StatePanel / InspectorPanel 一致的 accent 样式），不引额外依赖
+function ModelPicker(p: {
+  id: string; models: ChannelModelDto[]; selected: Set<string>; onToggle: (id: string) => void;
+  loading: boolean; disabled?: boolean; invalid?: boolean; describedBy?: string;
+}) {
+  const t = useT(settingsMessages);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const listRef = useRef<HTMLUListElement>(null);
+  const q = query.trim().toLowerCase();
+  const shown = q ? p.models.filter((m) => m.id.toLowerCase().includes(q) || (m.displayName ?? '').toLowerCase().includes(q)) : p.models;
+  const summary = p.selected.size === 0 ? t('channels.dialog.modelPick.none')
+    : p.selected.size === 1 ? [...p.selected][0]
+    : t('channels.dialog.modelPick.count', { n: p.selected.size });
+
+  return (
+    <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(''); }}>
+      <Popover.Trigger
+        id={p.id} data-testid="model-picker" aria-invalid={p.invalid || undefined} aria-describedby={p.describedBy}
+        className={cn(
+          'state-layer focus-ring fill group flex h-7.5 w-full items-center justify-between gap-2 rounded-md border border-transparent px-3 type-body text-text-primary',
+          p.disabled && 'cursor-not-allowed opacity-(--semantic-state-disabled-opacity)',
+        )}
+      >
+        <span className={cn('min-w-0 truncate', p.selected.size === 0 && 'text-(--semantic-color-text-tertiary)')}>{summary}</span>
+        <ChevronDown size={14} aria-hidden="true" className="flex shrink-0 text-text-secondary transition-transform duration-(--semantic-motion-duration-base) ease-(--semantic-motion-easing-standard) group-data-[state=open]:rotate-180" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          side="bottom" align="start" sideOffset={6} collisionPadding={12} aria-label={t('channels.dialog.modelPick.label')}
+          style={{ transformOrigin: 'var(--radix-popover-content-transform-origin)' }}
+          // 在弹层里用时，Esc / 方向键归弹层自己，不冒泡给外层弹层（同 Select 的约定）
+          onKeyDown={(e) => e.stopPropagation()}
+          className="menu z-50 flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-[min(24rem,calc(100vw-1.5rem))] flex-col p-1.5 outline-none"
+        >
+          <div className="px-1 pb-1.5">
+            <Input
+              data-testid="model-search" value={query} onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('channels.dialog.modelPick.search')} aria-label={t('channels.dialog.modelPick.search')}
+              autoComplete="off" spellCheck={false} className="h-8"
+            />
+          </div>
+          {p.loading ? (
+            <p role="status" className="px-2 py-2 type-label text-text-secondary">{t('channels.dialog.modelPick.loading')}</p>
+          ) : shown.length === 0 ? (
+            <p className="px-2 py-2 type-label text-text-secondary">{t('channels.dialog.modelPick.empty')}</p>
+          ) : (
+            <ul ref={listRef} role="group" aria-label={t('channels.dialog.modelPick.label')} className="scroll -mr-1.5 min-h-0 flex-1 overflow-y-auto pr-1.5">
+              {shown.map((m) => {
+                const on = p.selected.has(m.id);
+                return (
+                  <li key={m.id}>
+                    <label className="state-layer flex cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-1.5 type-body text-text-secondary hover:text-text-primary">
+                      <input
+                        type="checkbox" checked={on} disabled={p.disabled}
+                        onChange={() => p.onToggle(m.id)}
+                        aria-label={m.displayName ? `${m.displayName} (${m.id})` : m.id}
+                        className="focus-ring size-3.5 shrink-0 accent-(--semantic-color-action-link)"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-text-primary">{m.displayName ?? m.id}</span>
+                        {m.displayName && <span className="block truncate font-mono type-caption text-text-secondary">{m.id}</span>}
+                      </span>
+                      {on && <Check size={14} aria-hidden="true" className="shrink-0 text-text-primary" />}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; existing: ChannelDto[]; onClose: () => void; onSaved: () => void; returnTo?: React.RefObject<HTMLElement | null>; fallback?: React.RefObject<HTMLElement | null> }) {
   const toast = useToast();
   const t = useT(settingsMessages);
   const tc = useT(commonMessages);
@@ -277,17 +356,29 @@ function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: (
   const [saving, setSaving] = useState(false);
   const alertRef = useRef<HTMLParagraphElement>(null);
 
+  // v1.67 多选添加：拉到的模型清单、勾选项（Set 保序无关，提交时按清单顺序）、统一前缀、拉取状态。
+  // 编辑态不走多选（单模型），这些状态闲置。
+  const [fetched, setFetched] = useState<ChannelModelDto[] | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const fetchTried = useRef(false);
+
   // 本机订阅两类不填端点、不存密钥：隐藏的端点不校验也不提交（v0.78）——隐藏字段上的错误用户看不见，会静默挡住保存
   const local = LOCAL_CHANNEL_KINDS.includes(kind);
   // 没配主密钥时存不了 Key：添加 Key 类通道、或编辑时填了新 Key，都不让提交
   const keyBlocked = !p.secretsOk && !local && (!editing || !!apiKey);
   // 填过内容后点遮罩不关（v0.78）：已填的 API Key 不能被一次误点丢掉，关闭走「取消」或 Esc
-  const dirty = label !== (p.channel?.label ?? '') || model !== (p.channel?.model ?? '') || !!apiKey || (endpointTouched && endpoint !== (p.channel?.endpoint ?? ''));
+  // dirty 也把多选态算进去：勾了一批模型没提交就点遮罩不该丢
+  const dirty = label !== (p.channel?.label ?? '') || model !== (p.channel?.model ?? '') || selected.size > 0 || !!apiKey || (endpointTouched && endpoint !== (p.channel?.endpoint ?? ''));
 
-  const fieldErrors = (v: { kind: ChannelKind; label: string; endpoint: string; model: string; apiKey: string }) => {
+  const multiMode = !editing && selected.size > 0;
+  const fieldErrors = (v: { kind: ChannelKind; label: string; endpoint: string; model: string; apiKey: string; picked: number }) => {
     const e: Record<string, string> = {};
-    if (!v.label.trim()) e['ch-label'] = t('channels.dialog.errors.label');
-    if (!v.model.trim()) e['ch-model'] = t('channels.dialog.errors.model');
+    // 多选态「显示名」降级为统一前缀（可空，空则用模型名）；单选/编辑态仍必填
+    if (!v.picked && !v.label.trim()) e['ch-label'] = t('channels.dialog.errors.label');
+    const multiOk = !editing && v.picked > 0;
+    if (!multiOk && !v.model.trim()) e['ch-model'] = t('channels.dialog.errors.model');
     if (!LOCAL_CHANNEL_KINDS.includes(v.kind)) {
       if (v.kind === 'openai' && !v.endpoint.trim()) e['ch-endpoint'] = t('channels.dialog.errors.endpointRequired');
       else if (v.endpoint.trim()) { try { new URL(v.endpoint.trim()); } catch { e['ch-endpoint'] = t('channels.dialog.errors.endpointUrl'); } }
@@ -295,7 +386,7 @@ function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: (
     }
     return e;
   };
-  const values = { kind, label, endpoint, model, apiKey };
+  const values = { kind, label, endpoint, model, apiKey, picked: selected.size };
   // 首次校验在提交时；报过错的字段此后每次输入即时重验，改对就清掉它那一条（INT-003）
   const recheck = (patch: Partial<typeof values>) => setErrors((e) => {
     const now = fieldErrors({ ...values, ...patch });
@@ -303,6 +394,10 @@ function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: (
     for (const id of Object.keys(e)) if (now[id]) next[id] = now[id];
     return next;
   });
+  const toggleModel = (id: string) => {
+    setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+    setErrors((e) => { const next = { ...e }; delete next['ch-model']; return next; });
+  };
 
   const pickKind = (k: ChannelKind) => {
     setKind(k); const v = DEFAULT_VENDOR[k]; setVendor(v);
@@ -320,6 +415,35 @@ function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: (
     return !first;
   };
 
+  // 拉取模型（API-CORE-056）：POST 代发，Key 只进请求体不进 URL；失败只写 role=alert，不阻塞手输
+  const fetchModels = async () => {
+    if (fetching || local) return;
+    setFetching(true); setFetchError(null);
+    try {
+      const kindOk = kind === 'openai' || kind === 'anthropic';
+      if (!kindOk) { setFetchError(t('channels.dialog.fetch.unsupported')); return; }
+      const res = await api.channels.fetchModels({
+        kind, endpoint: endpoint.trim() || undefined, apiKey: apiKey || undefined,
+        ...(editing && saved ? { channelId: saved.id } : {}),
+      });
+      setFetched(res.models);
+      // 拉到后默认不全选：158 项量级全选等于误触；用户自己勾。已勾的 id 不在新清单里就清掉
+      setSelected((s) => new Set([...s].filter((id) => res.models.some((m) => m.id === id))));
+    } catch (e) {
+      setFetchError(problemText(e, t('channels.dialog.fetch.failed')));
+    } finally { setFetching(false); }
+  };
+
+  // 端点 + Key 填好后自动拉一次（v1.67「可在填完端点后自动触发一次」）；失败不重试轰炸，手动按钮仍可点
+  useEffect(() => {
+    if (editing || local || fetchTried.current || fetching) return;
+    const kindOk = kind === 'openai' || kind === 'anthropic';
+    const endpointOk = kind === 'openai' ? !!endpoint.trim() : true; // anthropic 有官方默认端点
+    const keyOk = !!apiKey;
+    if (kindOk && endpointOk && keyOk) { fetchTried.current = true; void fetchModels(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, endpoint, apiKey, editing, local]);
+
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
     if (keyBlocked) return;
@@ -327,6 +451,44 @@ function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: (
     if (!validate()) return;
     setSaving(true);
     try {
+      // 多选：对每个勾选模型逐条建通道（顺序创建即可），label = 前缀 + displayName/id；
+      // 已有同 endpoint+model 的按列表预判跳过，撞上 409 同样跳过；建完逐条 probe 汇总反馈
+      if (multiMode) {
+        const picked = (fetched ?? []).filter((m) => selected.has(m.id));
+        const ep = local ? undefined : endpoint.trim() || undefined;
+        // 预判跳过：已有通道里 endpoint + model 相同的直接跳过（与服务端 409 同规则的前端近似；密钥维度交给 409 兜底）
+        const epNorm = (s?: string | null) => (s ?? '').replace(/\/+$/, '');
+        const dupKeys = new Set(p.existing.filter((c) => c.kind === kind).map((c) => `${epNorm(c.endpoint)}|${c.model}`));
+        const results: { name: string; ok: boolean; detail?: string }[] = [];
+        let created = 0, skipped = 0;
+        for (const m of picked) {
+          const name = m.displayName ?? m.id;
+          const chLabel = label.trim() ? `${label.trim()} · ${name}` : name;
+          if (dupKeys.has(`${epNorm(ep)}|${m.id}`)) { skipped++; continue; }
+          try {
+            const { channel: ch } = await api.channels.create({ kind, vendor, label: chLabel, endpoint: ep, model: m.id, apiKey });
+            created++;
+            const r = await api.probeRunner(`channel:${ch.id}`);
+            results.push({ name: chLabel, ok: r.ok, detail: r.ok ? (r.latencyMs != null ? `${r.latencyMs} ms` : undefined) : (r.error ?? t('channels.probe.unknown')) });
+          } catch (e) {
+            if (e instanceof ApiError && e.type === '/errors/duplicate-channel') { skipped++; continue; }
+            throw e;
+          }
+        }
+        setApiKey(''); p.onSaved();
+        const okCount = results.filter((r) => r.ok).length;
+        const failList = results.filter((r) => !r.ok);
+        if (skipped > 0) toast(t('channels.dialog.multiSkipped', { n: skipped }), 'info');
+        if (failList.length === 0 && created > 0) {
+          toast(t('channels.dialog.multiDone', { n: created }));
+          p.onClose(); return;
+        }
+        // 有失败：留在面板逐条展示（role=alert），已建的不会回滚
+        const lines = results.map((r) => `${r.ok ? '✓' : '✗'} ${r.name}${r.detail ? ` — ${r.detail}` : ''}`);
+        setServerError([t('channels.dialog.multiPartial', { ok: okCount, total: results.length }), ...lines].join('\n'));
+        requestAnimationFrame(() => alertRef.current?.focus());
+        return;
+      }
       const body = { label: label.trim(), endpoint: local ? undefined : endpoint.trim() || undefined, model: model.trim() };
       const ch = saved
         ? (await api.channels.update(saved.id, { ...body, ...(apiKey ? { apiKey } : {}) })).channel
@@ -353,7 +515,7 @@ function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: (
         <h2 id="ch-title" className="type-heading3 font-semibold">{editing ? t('channels.dialog.editTitle', { name: saved!.label }) : t('channels.add')}</h2>
         <p className="mt-1 type-label text-text-secondary">{t('channels.dialog.intro')}</p>
         {(serverError || (probe && !probe.ok)) && (
-          <p ref={alertRef} tabIndex={-1} role="alert" className="tint-error mt-3 rounded-md px-3 py-2 type-label outline-none [overflow-wrap:anywhere]">
+          <p ref={alertRef} tabIndex={-1} role="alert" className="tint-error mt-3 rounded-md px-3 py-2 type-label whitespace-pre-wrap outline-none [overflow-wrap:anywhere]">
             {serverError ?? t('channels.dialog.savedButFailed', { error: probe?.error ?? t('channels.probe.unknown') })}
           </p>
         )}
@@ -368,8 +530,9 @@ function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: (
                 options={OPENAI_VENDORS.map((v) => { const key = VENDOR_KEY[v]; return { value: v, label: key ? t(`channels.vendors.${key}`) : VENDOR_PRESETS[v].label, icon: <VendorIcon vendor={v} size={14} /> }; })} />
             </Field>
           )}
-          <Field label={t('channels.dialog.label')} htmlFor="ch-label">
-            <Input id="ch-label" name="label" value={label} onChange={(e) => { setLabel(e.target.value); recheck({ label: e.target.value }); }} placeholder={t('channels.dialog.labelPlaceholder')} maxLength={60} autoComplete="off" data-1p-ignore data-lpignore="true" {...err('ch-label')} />
+          {/* 多选态下这个框变成统一前缀（可空）：每条通道名 = 前缀 · 模型名；单选/编辑态仍是必填显示名 */}
+          <Field label={t(multiMode ? 'channels.dialog.prefix' : 'channels.dialog.label')} htmlFor="ch-label" hint={multiMode ? t('channels.dialog.prefixHint') : undefined}>
+            <Input id="ch-label" name="label" value={label} onChange={(e) => { setLabel(e.target.value); recheck({ label: e.target.value }); }} placeholder={t(multiMode ? 'channels.dialog.prefixPlaceholder' : 'channels.dialog.labelPlaceholder')} maxLength={60} autoComplete="off" data-1p-ignore data-lpignore="true" {...err('ch-label')} />
             {errorLine('ch-label')}
           </Field>
           {!local && (
@@ -378,12 +541,30 @@ function ChannelDialog(p: { channel?: ChannelDto; secretsOk: boolean; onClose: (
             {errorLine('ch-endpoint')}
           </Field>
           )}
-          <Field label={t('channels.dialog.model')} htmlFor="ch-model">
-            {/* autoComplete="off" 在 Chromium 上常被忽略：实测这个框被密码管理器自动填成了邮箱。
-                给一个语义不相干的具体值（浏览器只会拿它匹配同类字段），再加两家密码管理器的忽略属性 */}
-            <Input id="ch-model" name="model" value={model} onChange={(e) => { setModel(e.target.value); recheck({ model: e.target.value }); }} placeholder={t('channels.dialog.modelPlaceholder', { model: MODEL_HINT[vendor] })} maxLength={80} autoComplete="one-time-code" data-1p-ignore data-lpignore="true" spellCheck={false} className="font-mono" {...err('ch-model')} />
-            {errorLine('ch-model')}
-          </Field>
+          {/* v1.67：openai/anthropic 添加态给「拉取模型」；编辑态也可拉（channelId 复用已存密钥），但仍是单模型编辑 */}
+          {(!local && (kind === 'openai' || kind === 'anthropic')) && (
+            <div className="flex justify-end">
+              <Button size="sm" type="button" variant="ghost" data-testid="fetch-models" pending={fetching} disabled={fetching || (kind === 'openai' && !endpoint.trim())} onClick={() => void fetchModels()}>
+                {t('channels.dialog.fetch.action')}
+              </Button>
+            </div>
+          )}
+          {fetchError && <p role="alert" data-testid="fetch-error" className="tint-error rounded-md px-3 py-2 type-label [overflow-wrap:anywhere]">{fetchError}</p>}
+          {multiMode || (!editing && fetched !== null && selected.size === 0) ? (
+            <Field label={t('channels.dialog.model')} htmlFor="ch-model" hint={t('channels.dialog.modelPick.hint')}>
+              <ModelPicker id="ch-model" models={fetched ?? []} selected={selected} onToggle={toggleModel} loading={fetching} invalid={!!errors['ch-model']} describedBy={errors['ch-model'] ? 'ch-model-error' : undefined} />
+              {/* 手动兜底：清单拉不到 / 端点不支持 / 就想手填时仍可用；与勾选互斥——一旦手输非空，提交走单条路径 */}
+              <Input id="ch-model-manual" name="model-manual" value={model} onChange={(e) => { setModel(e.target.value); setSelected(new Set()); recheck({ model: e.target.value, picked: 0 }); }} placeholder={t('channels.dialog.modelPlaceholder', { model: MODEL_HINT[vendor] })} maxLength={80} autoComplete="one-time-code" data-1p-ignore data-lpignore="true" spellCheck={false} className="mt-2 font-mono" aria-label={t('channels.dialog.modelManual')} />
+              {errorLine('ch-model')}
+            </Field>
+          ) : (
+            <Field label={t('channels.dialog.model')} htmlFor="ch-model">
+              {/* autoComplete="off" 在 Chromium 上常被忽略：实测这个框被密码管理器自动填成了邮箱。
+                  给一个语义不相干的具体值（浏览器只会拿它匹配同类字段），再加两家密码管理器的忽略属性 */}
+              <Input id="ch-model" name="model" value={model} onChange={(e) => { setModel(e.target.value); recheck({ model: e.target.value }); }} placeholder={t('channels.dialog.modelPlaceholder', { model: MODEL_HINT[vendor] })} maxLength={80} autoComplete="one-time-code" data-1p-ignore data-lpignore="true" spellCheck={false} className="font-mono" {...err('ch-model')} />
+              {errorLine('ch-model')}
+            </Field>
+          )}
           {/* 密钥框的容器标 data-record="off"：本机使用记录的浏览器采集据此跳过它（INV-CORE-006） */}
           {!local && (
           <div data-record="off">

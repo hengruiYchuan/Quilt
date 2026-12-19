@@ -1,4 +1,4 @@
-import type { Presentation, AssetDto, DesignPresetDto, Palette, ColorMode, ProblemDto, ConfigDto, ProjectDto, ProjectDetailDto, MessageDto, JobDto, RevisionDto, ScreenDto, DesignSystemDto, ElementOp, RunnerOptionDto, AgentSessionDto, AgentTool, ProjectEventDto, PresenceEventDto, Runner, ChannelDto, UsageStatsDto, UsageRange, RecordingDto, RecordEventInput, ChannelKind, ChannelVendor, ProbeResultDto, CandidatesDto, ScreenCount, JobRunner, ComponentDto, DraftFrame, DraftFrameChoice, SketchbookDto, CopyDraftInput, CreateDraftInput, CopyDraftResultDto, SurfaceDto, SurfaceStatesInput, DeviceType, MoveDraftsInput, MoveDraftsResultDto } from '@quilt/core/browser';
+import type { Presentation, AssetDto, DesignPresetDto, Palette, ColorMode, ProblemDto, ConfigDto, ProjectDto, ProjectDetailDto, MessageDto, JobDto, RevisionDto, ScreenDto, DesignSystemDto, ElementOp, RunnerOptionDto, AgentSessionDto, AgentTool, ProjectEventDto, PresenceEventDto, Runner, ChannelDto, ChannelModelDto, UsageStatsDto, UsageRange, RecordingDto, RecordEventInput, ChannelKind, ChannelVendor, ProbeResultDto, CandidatesDto, ScreenCount, JobRunner, ComponentDto, DraftFrame, DraftFrameChoice, SketchbookDto, CopyDraftInput, CreateDraftInput, CopyDraftResultDto, SurfaceDto, SurfaceStatesInput, DeviceType, MoveDraftsInput, MoveDraftsResultDto } from '@quilt/core/browser';
 
 import { getLocale } from '@/i18n';
 import { uuid } from '@/lib/uuid';
@@ -145,6 +145,9 @@ export const api = {
     create: (body: { kind: ChannelKind; vendor?: ChannelVendor; label: string; endpoint?: string; model: string; apiKey: string }) => call<{ channel: ChannelDto }>('/v1/channels', { method: 'POST', body: JSON.stringify(body) }),
     update: (id: string, body: { label?: string; endpoint?: string; model?: string; apiKey?: string }) => call<{ channel: ChannelDto }>(`/v1/channels/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
     remove: (id: string) => call<void>(`/v1/channels/${id}`, { method: 'DELETE' }),
+    // 拉取端点模型列表（API-CORE-056 v1.67）：服务端代发，密钥不进 GET / URL；channelId 供编辑态复用库中已存密钥
+    fetchModels: (body: { kind: 'openai' | 'anthropic'; endpoint?: string; apiKey?: string; channelId?: string }) =>
+      call<{ models: ChannelModelDto[] }>('/v1/channels/models', { method: 'POST', body: JSON.stringify(body) }),
   },
   exportUrl: (jobId: string) => `/v1/jobs/${jobId}/export`,
   // 用量看板（API-CORE-052）：自然日按浏览器的时区切
