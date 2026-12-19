@@ -23,7 +23,9 @@ export type LlmImage = { mediaType: string; dataBase64: string };
 // effort（§17 v1.05）：按调用类型定思考深度——规划、提炼这类只出短 JSON 的调用用 low，出屏与改屏用 medium；
 // 只有 Anthropic 系的两个驱动（anthropic、agent-sdk）认它，其余驱动忽略
 export type LlmEffort = 'low' | 'medium' | 'high';
-export type LlmArgs = { system: string; prompt: string; images?: LlmImage[]; model?: string; maxTokens?: number; signal?: AbortSignal; idleMs?: number; effort?: LlmEffort };
+// acceptTruncated：探测用（API-CORE-022 v1.67）——HTTP 200 且仅因输出上限截断（正文可能为空）时当作成功返回；
+// 正常生成不传，仍按「输出到上限被截断」判失败（cutOff）
+export type LlmArgs = { system: string; prompt: string; images?: LlmImage[]; model?: string; maxTokens?: number; signal?: AbortSignal; idleMs?: number; effort?: LlmEffort; acceptTruncated?: boolean };
 // 流式调用的空闲超时（§17 v1.03）：两次流事件之间超过它就判失败；整屏重写的桌面屏要写几分钟，不能用总超时
 const STREAM_IDLE_MS = 120_000;
 
@@ -39,7 +41,7 @@ class AnthropicLlm implements Llm {
   // 凭据与端点可由账号自建通道给出（REQ-CORE-013）；缺省回落到 .env
   constructor(private apiKey?: string, private baseUrl?: string) {}
   // 流式（§17 v1.03）：输出上限 64000，整屏重写的桌面屏要写几分钟——非流式 120 s 总超时写不完；空闲超时不重试，同样的请求大概率再卡一次
-  async complete({ system, prompt, images, model = config.model, maxTokens = 64000, signal, idleMs = STREAM_IDLE_MS, effort }: LlmArgs) {
+  async complete({ system, prompt, images, model = config.model, maxTokens = 64000, signal, idleMs = STREAM_IDLE_MS, effort, acceptTruncated }: LlmArgs) {
     if (!this.client) {
       const { default: Anthropic } = await import('@anthropic-ai/sdk');
       this.client = new Anthropic({ apiKey: this.apiKey ?? config.anthropicApiKey, baseURL: this.baseUrl, maxRetries: 0 });
@@ -76,7 +78,7 @@ class AnthropicLlm implements Llm {
       );
       stream.on('streamEvent', kick);
       const msg = await stream.finalMessage();
-      if (msg.stop_reason === 'max_tokens') throw cutOff('anthropic', 'stop_reason=max_tokens');
+      if (msg.stop_reason === 'max_tokens' && !acceptTruncated) throw cutOff('anthropic', 'stop_reason=max_tokens');
       const text = msg.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('');
       return { text, tokensIn: msg.usage.input_tokens + (msg.usage.cache_read_input_tokens ?? 0) + (msg.usage.cache_creation_input_tokens ?? 0), tokensOut: msg.usage.output_tokens, model, ms: Date.now() - t0, cacheRead: msg.usage.cache_read_input_tokens ?? 0, cacheWrite: msg.usage.cache_creation_input_tokens ?? 0 };
     } catch (e) {
@@ -251,7 +253,7 @@ class GeminiLlm implements Llm {
   readonly vision = true;
   private client: import('@google/genai').GoogleGenAI | null = null;
   constructor(private apiKey?: string, private baseUrl?: string) {}
-  async complete({ system, prompt, images, model = config.model, maxTokens, signal }: LlmArgs) {
+  async complete({ system, prompt, images, model = config.model, maxTokens, signal, acceptTruncated }: LlmArgs) {
     if (!this.client) {
       const { GoogleGenAI } = await import('@google/genai');
       // 用户自填了 Key 就走 AI Studio 路径；只有 .env 预置且开了 GEMINI_VERTEX 才走 Vertex
@@ -267,9 +269,10 @@ class GeminiLlm implements Llm {
         // 缺省给到模型上限 65536（含思考，§17 v1.03）；显式给的上限再留 8000 给思考。总超时放宽到 10 分钟，作业时限管总长
         config: { systemInstruction: system, maxOutputTokens: maxTokens === undefined ? 65536 : maxTokens + 8000, abortSignal: signal, httpOptions: { timeout: 10 * 60_000 } },
       });
-      if (r.candidates?.[0]?.finishReason === 'MAX_TOKENS') throw cutOff('gemini', 'finishReason=MAX_TOKENS');
+      const finish = r.candidates?.[0]?.finishReason;
+      if (finish === 'MAX_TOKENS' && !acceptTruncated) throw cutOff('gemini', 'finishReason=MAX_TOKENS');
       const text = r.text ?? '';
-      if (!text) throw new ProviderError(`gemini empty response (${r.candidates?.[0]?.finishReason ?? 'no candidate'})`, true);
+      if (!text && !(acceptTruncated && finish === 'MAX_TOKENS')) throw new ProviderError(`gemini empty response (${finish ?? 'no candidate'})`, true);
       const u = r.usageMetadata ?? {};
       return { text, tokensIn: u.promptTokenCount ?? 0, tokensOut: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0), model, ms: Date.now() - t0 };
     } catch (e) {
@@ -286,7 +289,7 @@ class OpenAiCompatLlm implements Llm {
   readonly vision = true;
   constructor(private apiKey: string, private baseUrl: string) {}
   // 输出上限缺省 32768（§17 v1.03）：DeepSeek 一类端点不接受这么大的上限、回 400 点名 max_tokens——那就去掉上限按服务端缺省重发一次
-  async complete({ system, prompt, images, model = config.model, maxTokens = 32768, signal }: LlmArgs) {
+  async complete({ system, prompt, images, model = config.model, maxTokens = 32768, signal, acceptTruncated }: LlmArgs) {
     const t0 = Date.now();
     const content = images?.length
       ? [...images.map((i) => ({ type: 'image_url', image_url: { url: `data:${i.mediaType};base64,${i.dataBase64}` } })), { type: 'text', text: prompt }]
@@ -315,10 +318,11 @@ class OpenAiCompatLlm implements Llm {
       throw new ProviderError(`openai-compatible ${res.status} ${body}`, res.status === 429 || res.status >= 500);
     }
     const data = await res.json() as { choices?: { message?: { content?: string | { type: string; text?: string }[] }; finish_reason?: string }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
-    if (data.choices?.[0]?.finish_reason === 'length') throw cutOff('openai-compatible', 'finish_reason=length');
+    const finish = data.choices?.[0]?.finish_reason;
+    if (finish === 'length' && !acceptTruncated) throw cutOff('openai-compatible', 'finish_reason=length');
     const raw = data.choices?.[0]?.message?.content;
     const text = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw.map((p) => p.text ?? '').join('') : '';
-    if (!text) throw new ProviderError('openai-compatible empty response', true);
+    if (!text && !(acceptTruncated && finish === 'length')) throw new ProviderError('openai-compatible empty response', true);
     return { text, tokensIn: data.usage?.prompt_tokens ?? 0, tokensOut: data.usage?.completion_tokens ?? 0, model, ms: Date.now() - t0 };
   }
 }

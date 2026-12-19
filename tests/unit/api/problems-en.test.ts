@@ -17,8 +17,9 @@ const ZH: Record<keyof typeof problems, string> = {
   projectBusy: '项目有进行中的作业，先取消或等它完成', revisionConflict: '修订已被更新', componentLocked: '这个元素属于共享组件「Nav」，改组件或先脱离共享',
   componentNameTaken: '组件名在项目内已占用', versionConflict: '设计系统版本冲突', jobFinished: '作业已结束', jobNotFinished: '作业尚未完成',
   lintFailed: 'HTML 违反设计契约', rateLimited: '请求过于频繁', providerUnavailable: 'LLM 供应商不可用', surfaceNameTaken: '已经有叫这个名字的一端',
+  duplicateChannel: '已存在相同端点与模型的通道', channelModelsFailed: '拉取模型列表失败',
 };
-const ARGS: Partial<Record<keyof typeof problems, unknown[]>> = { componentBusy: ['Nav'], componentLocked: ['Nav'], rateLimited: [3], validation: [[]], unprocessable: [[]], lintFailed: [[]] };
+const ARGS: Partial<Record<keyof typeof problems, unknown[]>> = { componentBusy: ['Nav'], componentLocked: ['Nav'], rateLimited: [3], validation: [[]], unprocessable: [[]], lintFailed: [[]], channelModelsFailed: [L('拉取模型列表失败', 'Failed to fetch the model list')] };
 const make = (name: keyof typeof problems): Problem => (problems[name] as (...a: unknown[]) => Problem)(...(ARGS[name] ?? []));
 
 test('problems.*：中文 title 逐字不变，英文 title 不带中文，type / status / 扩展字段两种语言一样', () => {

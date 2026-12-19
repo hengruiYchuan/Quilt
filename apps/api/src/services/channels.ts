@@ -1,9 +1,11 @@
 import { and, asc, eq } from 'drizzle-orm';
-import { VENDOR_PRESETS, LOCAL_CHANNEL_KINDS, L, textIn, type Localized, type ChannelDto, type ChannelKind, type ChannelVendor, type ChannelStatus, type ProbeResultDto, type RunnerOptionDto } from '@quilt/core';
+import { VENDOR_PRESETS, LOCAL_CHANNEL_KINDS, L, textIn, type Localized, type ChannelDto, type ChannelKind, type ChannelVendor, type ChannelStatus, type ProbeResultDto, type RunnerOptionDto, type ChannelModelDto, type FetchChannelModelsInput } from '@quilt/core';
 import { db, schema } from '../db/client.ts';
 import { problems } from '../lib/errors.ts';
 import { decryptSecret, encryptSecret, secretHint, secretsConfigured } from '../lib/secrets.ts';
 import { driverSupportsVision, llmFor, type LlmDriver, type LlmSpec } from '../lib/llm.ts';
+import { fetchChannelModels } from '../lib/channelModels.ts';
+import { findDuplicateChannel } from '../lib/channelDedup.ts';
 import { setupHint, toolAvailable } from '../lib/agentCli.ts';
 import { requestLocale, tr } from '../lib/locale.ts';
 import type { UserRow } from './user.ts';
@@ -15,7 +17,9 @@ import type { UserRow } from './user.ts';
 type Row = typeof schema.channels.$inferSelect;
 const KIND_DRIVER: Record<ChannelKind, LlmDriver> = { anthropic: 'anthropic', gemini: 'gemini', openai: 'openai', 'agent-sdk': 'agent-sdk', codex: 'codex' };
 const KIND_VENDOR: Record<ChannelKind, ChannelVendor> = { anthropic: 'anthropic', gemini: 'google', openai: 'custom', 'agent-sdk': 'claude-subscription', codex: 'codex-subscription' };
-const PROBE = { system: 'Reply with exactly the word OK and nothing else.', prompt: 'ping', maxTokens: 8 };
+// v1.67：maxTokens 8→64——部分 Claude 等模型经本机 Magpie 网关在 8 token 时只回 finish_reason=length / stop_reason=max_tokens、
+// 正文为空，被误判失败；探测请求另带 acceptTruncated，HTTP 200 仅因输出上限截断也算通过（API-CORE-022）
+const PROBE = { system: 'Reply with exactly the word OK and nothing else.', prompt: 'ping', maxTokens: 64 };
 // 探测超时按驱动分档：agent-sdk 每次都要拉起子进程、带约 14K token 的缓存前缀，实测冷启动 2.5~3.5 s、
 // 抖动时能到十几秒；给它和 HTTP 驱动同一个 15 s 会把「慢但可用」误判成「不可用」（用户实测反馈）。
 // codex 每次冷启动一个 codex 进程、带约 2 万 token 的 Codex 自带提示与工具定义，实测 15～27 s（ADR-020）
@@ -45,6 +49,9 @@ export async function createChannel(userId: string, input: { kind: ChannelKind; 
   if (input.apiKey) needSecrets();
   const vendor = input.vendor ?? KIND_VENDOR[input.kind];
   const endpoint = input.endpoint ?? (VENDOR_PRESETS[vendor].endpoint || null);
+  // 重复通道防护（v1.67）：同端点、同模型、同密钥不新建，回 409 /errors/duplicate-channel
+  const dup = findDuplicateChannel(await listChannels(userId), { endpoint, model: input.model, apiKey: input.apiKey || undefined }, decryptSecret);
+  if (dup) throw problems.duplicateChannel(dup.id);
   const [row] = await db.insert(schema.channels).values({
     userId, kind: input.kind, vendor, label: input.label, endpoint, model: input.model,
     apiKeyEnc: input.apiKey ? encryptSecret(input.apiKey) : null,
@@ -128,7 +135,7 @@ export async function runnerCatalog(user: UserRow): Promise<{ items: RunnerOptio
 /** 验证（API-CORE-022）：通道实际发一次最小请求、结论落库；agent 类看 PATH 上有没有 CLI */
 export async function probeRunner(user: UserRow, runnerId: string): Promise<ProbeResultDto> {
   const t0 = Date.now();
-  const ping = async (spec: LlmSpec, model: string) => { await llmFor(spec).complete({ ...PROBE, model, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS[spec.driver]) }); };
+  const ping = async (spec: LlmSpec, model: string) => { await llmFor(spec).complete({ ...PROBE, model, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS[spec.driver]), acceptTruncated: true }); };
   const errorText = (e: unknown) => String((e as Error).message ?? e).replace(/\s+/g, ' ').slice(0, 200);
 
   if (runnerId.startsWith('channel:')) {
@@ -145,4 +152,19 @@ export async function probeRunner(user: UserRow, runnerId: string): Promise<Prob
     return a.ok ? { ok: true, detail: tr(`已找到 ${a.version ?? tool}；画布派的活会投递到你在输入框旁选中的${tool === 'codex' ? '线程' : '会话'}`, `Found ${a.version ?? tool}; jobs from the canvas are delivered to the ${tool === 'codex' ? 'thread' : 'session'} you pick next to the composer`) } : { ok: false, error: a.hint };
   }
   throw problems.notFound();
+}
+
+/** 拉取端点模型列表（API-CORE-056 v1.67）：解析端点与密钥后由服务端代发；密钥绝不回传给前端 */
+export async function listChannelModels(userId: string, input: FetchChannelModelsInput): Promise<ChannelModelDto[]> {
+  const saved = input.channelId ? await owned(userId, input.channelId) : undefined;
+  if (saved && saved.kind !== input.kind) throw problems.validation([{ path: 'kind', message: L('通道类型与 kind 不一致', 'The channel kind does not match kind') }]);
+  const endpoint = input.endpoint ?? saved?.endpoint ?? (input.kind === 'anthropic' ? VENDOR_PRESETS.anthropic.endpoint : undefined);
+  if (!endpoint) throw problems.validation([{ path: 'endpoint', message: L('OpenAI 兼容的模型必须填端点', 'OpenAI-compatible models need an endpoint') }]);
+  let apiKey = input.apiKey && input.apiKey.length > 0 ? input.apiKey : undefined;
+  if (!apiKey && saved?.apiKeyEnc) {
+    try { apiKey = decryptSecret(saved.apiKeyEnc); }
+    catch { throw problems.validation([{ path: 'apiKey', message: L('模型密钥无法解密：QUILT_SECRETS_KEY 已更换，请到设置页重新填写', 'The model key cannot be decrypted: QUILT_SECRETS_KEY has changed; enter the key again in Settings') }]); }
+  }
+  if (!apiKey) throw problems.validation([{ path: 'apiKey', message: L('这类模型必须填 API Key', 'This kind of model needs an API key') }]);
+  return fetchChannelModels({ kind: input.kind, endpoint, apiKey });
 }

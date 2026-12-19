@@ -158,3 +158,52 @@ test('Anthropic：max_tokens 0 预热、effort 进 output_config、缓存读写�
     server.close();
   }
 });
+
+// 探测 token 上限误判修复（API-CORE-022 v1.67）：HTTP 200 且仅因输出上限截断（正文可能为空）在探测（acceptTruncated）下算通过；
+// 正常生成仍判失败（输出被截断）；4xx / 鉴权失败等真实错误即便带 acceptTruncated 也必须失败
+test('探测场景（acceptTruncated）：HTTP 200 仅因输出上限截断算通过；真实错误仍失败', async () => {
+  let status = 200;
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      const url = req.url ?? '';
+      if (status === 401) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: 'invalid api key' } }));
+        return;
+      }
+      if (url.includes('/messages')) { sseMessage(res, [], 'max_tokens'); return; }
+      res.setHeader('content-type', 'application/json');
+      if (url.includes(':generateContent')) {
+        res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [] }, finishReason: 'MAX_TOKENS' }], usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 0 } }));
+        return;
+      }
+      res.end(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'length' }], usage: { prompt_tokens: 1, completion_tokens: 0 } }));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const specs = (['anthropic', 'gemini', 'openai'] as const).map((driver) => ({ driver, apiKey: 'k', baseUrl }));
+  try {
+    for (const s of specs) {
+      await assert.rejects(
+        llm.llmFor(s).complete({ system: 's', prompt: 'ping', model: 'm', maxTokens: 64 }),
+        (e: unknown) => e instanceof llm.ProviderError && /token limit/.test(e.message) && !e.retryable,
+        `${s.driver} 正常调用仍应把截断判为失败`,
+      );
+      const r = await llm.llmFor(s).complete({ system: 's', prompt: 'ping', model: 'm', maxTokens: 64, acceptTruncated: true });
+      assert.equal(r.text, '', `${s.driver} 探测接受截断时应成功返回`);
+    }
+    status = 401;
+    for (const s of specs) {
+      await assert.rejects(
+        llm.llmFor(s).complete({ system: 's', prompt: 'ping', model: 'm', maxTokens: 64, acceptTruncated: true }),
+        (e: unknown) => e instanceof llm.ProviderError,
+        `${s.driver} 鉴权失败即便探测也必须失败`,
+      );
+    }
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});

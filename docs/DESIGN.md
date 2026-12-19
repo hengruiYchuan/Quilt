@@ -12,7 +12,7 @@
 | 项目画像 | 生产产品（全部核心节生效） |
 | Owner | @bug |
 | 评审人 | @bug（产品 / 架构） |
-| 最后更新 | 2026-11-04（v1.66 预览域的 `frame-ancestors` 不再写 `[::1]`，聚焦屏时控制台不报 CSP 错误；v1.65 手机端的导出原型与手机页草稿在电脑上打开时按手机尺寸摆在窗口正中，窗口矮了等比缩小；v1.64 共享组件按端分开，每个组件只属于一端，画布、生成与改屏只用这一端的组件；v1.63 全屏视图里屏和输入框叠在一起时屏在上面，输入框在用时才提到屏上面；v1.62 DESIGN.md 的全局块不占 20 KB、加全局脚本、可以只给某一端，提示词里只带摘要；v1.61 全屏视图里两栏的标题行各有一枚收起钮；v1.60 全屏视图的布局对齐草稿本，工具条进顶部那一行，设备对着窗口居中，两栏浮在设备台上、开合不挪设备；v1.59 全屏视图里输入框浮在设备上，设备台一直铺到底边，屏放得更大；v1.58 多选里有组件卡时也出排列条，屏与组件卡一起对齐、等距、排成一行或一列；v1.57 设计说明里标 `css global` 的代码块作为全局样式注入每张屏与组件卡；v1.56 本机有多个 Claude 账号时，本机 Claude 订阅撞额度会换到还有额度的账号再跑；v1.55 草稿本里能把当前这张草稿下载成单文件 HTML，MCP 也能取；v1.54 窄窗口里屏目录与状态的抽屉停在输入框上方，不再被盖住一截；v1.53 全屏视图的屏目录把从入口点得到的屏收成一条，点不到的才一屏一屏列；v1.52 项目下分端、全屏视图、端上的状态维度、草稿搬进项目，设计稿已确认、数据结构与接口已签字；v1.51 单屏 HTML 取消 256 KB 上限；v1.50 只改选中的几块时，要动它们外面一层就不改、提示按 Shift+↑ 选到外层；v1.49 截图用的浏览器闲置 5 分钟就关掉、下一张截图再起；v1.48 草稿本里选元素的胶囊不带草稿名；v1.47 输入框变窄后不再冒出滚动条，页面自带滚动条样式时草稿与屏里照样不显示滚动条；v1.46 输入框里按 ↑ / ↓ 翻发过的话，参考图一起带回；v1.45 输入框左右两边能拖动改宽并记住；v1.44 输入框里的目标标签排成一行，放不下时横向滚动；v1.43 回到旧版只把当前版指回那一版，不再多出一个新版本；v1.42 开发用 Postgres 的日志行带上时间、进程号与库名；v1.41 导出原型嵌在别的页面里时不写宿主页的历史、原型不在视口里时换屏不报错、字体服务连不上时不再整屏空白；v1.40 图表色换成预置色板「柔和」的描边加填充两档，按钮与输入框高 30、图标与文字间距 8，网站图标换成小尺寸版；v1.39 选元素时没有指针位置的点击按落点元素取；v1.38 草稿本选元素开着、一块没选时 Esc 关掉选元素；v1.37 选元素时滚动，悬停框跟到指针下的元素；v1.36 作业完成的 chip 收窄到正好包住文字；v1.35 MCP 的 GET 回 405、请求日志汇总带各路由的数；v1.34 选元素不再被全透明的遮罩挡住；v1.33 作业完成时 chip 转成「任务完成」，停 10 秒再淡出，可提前关掉；v1.32 同一项目或草稿本里的人互相看到光标、选中、视野与在改的东西；v1.31 画布缩放调慢一半，连线改成苹果式细线；v1.30 局域网 IP 用 http 打开不再白屏，复制退回旧接口；v1.29 连线只在一屏进入交互时画这一屏的、换成彩色端口画法，连线与组件引用按差量写，截图编码压缩档取 4，请求与慢查询记进本机日志；v1.28 逐级选改用 Shift+↑ / Shift+↓，用量看板不把导出算给模型，截图编码限 2 路，会话列表去重；v1.27 截图存无损 WebP、旧版本只留缩略图、回到旧版复用原版的文件；v1.27 的 sharp 依赖由 Owner 选定；v1.26 选元素时按住 Shift 多选、几块一次改完；v1.25 草稿本按 ⌘Z 回到上一版、逐级选不再被焦点按钮吃掉；v1.24 设置改成用量、模型、系统三节，用量看板，台账记下项目、任务类型与模型名，界面上「通道」改叫「模型」；v1.24 的台账快照列与 v1.22 的数据模型、接口与 ADR-035 已由 Owner 签字；v1.23 撤下批注、双击组件卡把镜头摆过去；v1.22 本机使用记录；v1.21 草稿里只改一块也能带参考图；v1.20 界面支持中文与英文；v1.19 缩小显示的屏改用 zoom；v1.18 草稿出新版原地换；v1.17 去掉对话记录、作业 chip、记录栏浮层、画框不能跨组件与页面；v1.16 输入框停靠与收起、草稿放大；v1.15 界面视觉换成苹果风；v1.14 草稿写回与参照；v1.13 与 v1.14 的数据模型、接口与 ADR-030～033 已由 Owner 签字） |
+| 最后更新 | 2026-12-20（v1.67 「添加模型」可从端点拉取模型列表并搜索、多选一次创建：新增服务端代理 `API-CORE-056` `POST /v1/channels/models`；`POST /v1/channels` 对同端点、同模型、同密钥的重复通道回 `409 /errors/duplicate-channel`；通道探测 `maxTokens` 8→64，HTTP 200 仅因输出上限截断（正文可能为空）视为验证通过；v1.66 预览域的 `frame-ancestors` 不再写 `[::1]`，聚焦屏时控制台不报 CSP 错误；v1.65 手机端的导出原型与手机页草稿在电脑上打开时按手机尺寸摆在窗口正中，窗口矮了等比缩小；v1.64 共享组件按端分开，每个组件只属于一端，画布、生成与改屏只用这一端的组件；v1.63 全屏视图里屏和输入框叠在一起时屏在上面，输入框在用时才提到屏上面；v1.62 DESIGN.md 的全局块不占 20 KB、加全局脚本、可以只给某一端，提示词里只带摘要；v1.61 全屏视图里两栏的标题行各有一枚收起钮；v1.60 全屏视图的布局对齐草稿本，工具条进顶部那一行，设备对着窗口居中，两栏浮在设备台上、开合不挪设备；v1.59 全屏视图里输入框浮在设备上，设备台一直铺到底边，屏放得更大；v1.58 多选里有组件卡时也出排列条，屏与组件卡一起对齐、等距、排成一行或一列；v1.57 设计说明里标 `css global` 的代码块作为全局样式注入每张屏与组件卡；v1.56 本机有多个 Claude 账号时，本机 Claude 订阅撞额度会换到还有额度的账号再跑；v1.55 草稿本里能把当前这张草稿下载成单文件 HTML，MCP 也能取；v1.54 窄窗口里屏目录与状态的抽屉停在输入框上方，不再被盖住一截；v1.53 全屏视图的屏目录把从入口点得到的屏收成一条，点不到的才一屏一屏列；v1.52 项目下分端、全屏视图、端上的状态维度、草稿搬进项目，设计稿已确认、数据结构与接口已签字；v1.51 单屏 HTML 取消 256 KB 上限；v1.50 只改选中的几块时，要动它们外面一层就不改、提示按 Shift+↑ 选到外层；v1.49 截图用的浏览器闲置 5 分钟就关掉、下一张截图再起；v1.48 草稿本里选元素的胶囊不带草稿名；v1.47 输入框变窄后不再冒出滚动条，页面自带滚动条样式时草稿与屏里照样不显示滚动条；v1.46 输入框里按 ↑ / ↓ 翻发过的话，参考图一起带回；v1.45 输入框左右两边能拖动改宽并记住；v1.44 输入框里的目标标签排成一行，放不下时横向滚动；v1.43 回到旧版只把当前版指回那一版，不再多出一个新版本；v1.42 开发用 Postgres 的日志行带上时间、进程号与库名；v1.41 导出原型嵌在别的页面里时不写宿主页的历史、原型不在视口里时换屏不报错、字体服务连不上时不再整屏空白；v1.40 图表色换成预置色板「柔和」的描边加填充两档，按钮与输入框高 30、图标与文字间距 8，网站图标换成小尺寸版；v1.39 选元素时没有指针位置的点击按落点元素取；v1.38 草稿本选元素开着、一块没选时 Esc 关掉选元素；v1.37 选元素时滚动，悬停框跟到指针下的元素；v1.36 作业完成的 chip 收窄到正好包住文字；v1.35 MCP 的 GET 回 405、请求日志汇总带各路由的数；v1.34 选元素不再被全透明的遮罩挡住；v1.33 作业完成时 chip 转成「任务完成」，停 10 秒再淡出，可提前关掉；v1.32 同一项目或草稿本里的人互相看到光标、选中、视野与在改的东西；v1.31 画布缩放调慢一半，连线改成苹果式细线；v1.30 局域网 IP 用 http 打开不再白屏，复制退回旧接口；v1.29 连线只在一屏进入交互时画这一屏的、换成彩色端口画法，连线与组件引用按差量写，截图编码压缩档取 4，请求与慢查询记进本机日志；v1.28 逐级选改用 Shift+↑ / Shift+↓，用量看板不把导出算给模型，截图编码限 2 路，会话列表去重；v1.27 截图存无损 WebP、旧版本只留缩略图、回到旧版复用原版的文件；v1.27 的 sharp 依赖由 Owner 选定；v1.26 选元素时按住 Shift 多选、几块一次改完；v1.25 草稿本按 ⌘Z 回到上一版、逐级选不再被焦点按钮吃掉；v1.24 设置改成用量、模型、系统三节，用量看板，台账记下项目、任务类型与模型名，界面上「通道」改叫「模型」；v1.24 的台账快照列与 v1.22 的数据模型、接口与 ADR-035 已由 Owner 签字；v1.23 撤下批注、双击组件卡把镜头摆过去；v1.22 本机使用记录；v1.21 草稿里只改一块也能带参考图；v1.20 界面支持中文与英文；v1.19 缩小显示的屏改用 zoom；v1.18 草稿出新版原地换；v1.17 去掉对话记录、作业 chip、记录栏浮层、画框不能跨组件与页面；v1.16 输入框停靠与收起、草稿放大；v1.15 界面视觉换成苹果风；v1.14 草稿写回与参照；v1.13 与 v1.14 的数据模型、接口与 ADR-030～033 已由 Owner 签字） |
 | 关联 | 契约 `api/openapi.yaml`（实现期建立） · 仓库 `github.com/Bearisbug/Quilt` · 安装 `npx quilt-canvas`（包 `apps/cli`） · 调研结论见会话记录 2026-09-07/08/09 |
 | 链路层 | 部分 |
 
@@ -22,11 +22,11 @@
 
 | 日期 | 版本 | 涉及 ID | 一句话 | 类型 |
 | --- | --- | --- | --- | --- |
+| 2026-12-20 | v1.67 | REQ-CORE-013、API-CORE-020、API-CORE-022、API-CORE-056、PAGE-CANVAS | 「添加模型」可从端点拉取模型列表并搜索、多选一次创建；`POST /v1/channels` 增加重复通道防护；探测 `maxTokens` 8→64，HTTP 200 仅因输出上限截断不再误判验证失败 | 功能 |
 | 2026-11-04 | v1.66 | ADR-004、REQ-CORE-017 | 预览域的 `frame-ancestors` 不再写 `[::1]`，聚焦屏时控制台不报 CSP 错误 | 缺陷修复 |
 | 2026-11-03 | v1.65 | API-PROTO-002 | 手机端的导出原型与手机页草稿在电脑上打开时按 390×844 摆在窗口正中，在手机上照旧整页 | 功能 |
 | 2026-11-03 | v1.64 | ADR-043、ADR-040、REQ-EDIT-006、API-EDIT-004、API-CORE-047、API-CORE-054、API-CORE-055、PAGE-CANVAS | Web 端和 App 端的共享组件分开：每个组件只属于一端，画布只摆这一端的组件，生成、改屏与展开只用这一端的 | 功能 |
 | 2026-11-03 | v1.63 | PAGE-FULLVIEW | 全屏视图里屏和输入框叠在一起时屏在上面，不再被输入框挡住；点进输入框打字时它才提到屏上面 | 界面 |
-| 2026-11-03 | v1.62 | ADR-005、API-EDIT-002、API-CORE-054、API-PROTO-002、REQ-EDIT-006、PAGE-CANVAS | DESIGN.md 的全局块不再占 20 KB，能写脚本、能只给一端，生成提示词里只带摘要 | 功能 |
 
 变更记录（旧格式）：
 
@@ -1118,7 +1118,7 @@
 | REQ-EDIT-006 | **共享组件**（v0.46）：一端里的一段 HTML 作为画布上的一等对象（v1.64 起每个组件只属于一端：画布只摆这一端的组件，屏只展开同一端的组件，生成与改屏只看这一端的组件卡，`ADR-043`）——有名字、活渲染、可拖、可点选 / 框选、可当输入框目标。屏**引用**它：屏 HTML 里只放占位根元素 `<nav data-component="TabBar"></nav>`，每次写入屏时（生成 / 改屏 / 子树重生成 / agent 经 MCP 写入 / 组件改动后的回刷）在注入阶段确定性展开成正式 HTML，改组件一次所有用它的屏零 LLM 同步（新修订 `source_kind=component`）。三条来路：检查器选中元素「记为共享组件」（组件落在来源屏那一端，同时把这一端其他屏里对应的元素换成它——同标签、同深度、类名最相近）、工具栏「新建组件」在画布当前这一端建空组件再在输入框描述、agent 经 MCP `create_component`（`surfaceId` 缺省第一端）。改法三种：只框选 1 个组件发「改」→ `edit_component` 作业（1 次模型调用 + 确定性回刷；模型看得到这个组件此前改成功的用户指令，v0.87 `ADR-012`；通道选本机会话时投递到会话，由会话经 MCP `quilt.update_component` 写回，v0.99）；`PATCH` 直改 HTML / 名字（乐观锁 `version`）；屏 + 组件一起框选 / 造屏时框选组件 → 完整 HTML 进上下文。上下文分级：每个组件永远进稳定前缀一张卡（名字 + 确定性一行摘要 + 占位写法，约 30 token），完整 HTML 只在框选了它或目标屏本来就用它时附上。参数克制：导航型组件的激活项按屏路由自动算（href 等于当前屏路由的链接加 `activeClass` / 去 `inactiveClass`、置 `aria-current="page"`）；随屏变的文字用 `data-slot` 槽位。实例里的元素锁定直改（`409 /errors/component-locked`），出口是「改组件」或「脱离共享」；删组件不动屏（已展开的 HTML 留在屏里、只是不再跟着变）。不支持组件套组件；组件里不能有 `<script>` / `<style>` | 目标 ①③④ | P1 / M11 · v0.87 补充 · v1.64 按端 |
 | REQ-CORE-012 | 参考图输入：输入框可贴 / 拖 / 选图片，随消息作为参考进模型（照着这个感觉做，不是复刻成屏）；至多 4 张、单张 ≤ 5 MB。一次贴 / 拖 / 选入几张就同时出几张缩略图（各自「上传中…」）、并行上传；4 张上限按输入框里已有的张数（含还在上传的）算，超出部分当场提示「一条消息最多 4 张参考图」并跳过（v0.74） | 目标 ①④ | P1 / M6 |
 | REQ-CORE-014 | 画布空白处放锚点：双击空白 / 工具栏「新建屏幕」`⌥G` 在该点放一个锚点并聚焦输入框，目标区显示「新屏 · 此处」（可移除）；下一次「造」把屏（一组屏按流程顺序排成一行，包围盒与既有屏相交则整行下移）摆在锚点，无锚点接在最右一屏右侧；规划器声明「既有屏 X 进入新组」时对 X 跑一次现成的「接上跳转」固定指令（指令里把新组路由标为「本次新增」），产生一条可回溯修订，回执列出实际改动的链接；新屏不强制与既有屏连线（`links` 可为空） | 目标 ①④ | P1 / M8 · M9 改写 |
-| REQ-CORE-013 | 在设置「模型」里增删改并验证自己的模型，验证通过的才进输入框下拉 | 目标 ①③⑤ | P1 / M7 · M10 · v1.24 改写 |
+| REQ-CORE-013 | 在设置「模型」里增删改并验证自己的模型，验证通过的才进输入框下拉（v1.67：可从端点拉取模型列表并搜索、多选一次创建，保留手输兜底；相同端点、模型与密钥的通道不重复创建） | 目标 ①③⑤ | P1 / M7 · M10 · v1.24 改写 · v1.67 补充 |
 | REQ-CORE-011 | 在输入框里选这一次由哪个模型或本机 agent 来做，凭据只在服务端 | 目标 ①③⑤ | P1 / M6 · M10 · v1.24 改写 |
 | REQ-CORE-017 | **一键安装与本地运行**（v0.32）：`npx quilt-canvas` 首次运行即初始化 `~/.quilt`（PGlite 数据库、对象存储、`config.env` 密钥；v1.03 起目录 0700、`config.env` 0600，每次启动对已有的目录与文件补一次 chmod）、跑迁移、起服务（API + 静态前端同端口，预览域另一端口，只绑 `127.0.0.1`）、自动打开浏览器；第二次启动秒开；截图优先用本机已装的 Chrome / Edge，都没有时提示 `npx playwright install chromium`；`DATABASE_URL` 留空即用内置 PGlite，设了就连外部 Postgres（开发 / 将来 SaaS 用）；不需要 Docker、不需要手写 `.env`；API 与 MCP 只受理本机画布与本机客户端发来的请求（`Host` / `Origin` 校验，v0.75，见 §15） | 目标 ⑥ | P0 / M10 · v0.75 补充 |
 | REQ-CORE-018 | **多选排列**（v0.34）：选中 ≥ 2 张卡（屏或组件卡）、未聚焦、未在就地展开候选时，画布顶部出现排列条（在可用区内居中、右端避让侧面板）：左对齐 / 水平居中 / 右对齐 / 上对齐 / 垂直居中 / 下对齐（按选中集合的外接框算），横向等距 / 纵向等距（≥ 3 张；保住首尾两张，中间按间隙均分）；点即生效、只动位置变了的卡，落库走 `API-CORE-012` / `API-EDIT-004` 的位置 PATCH，**等全部 PATCH 有结果再决定**：任一失败就点名哪几张没排上并重取（成功的不回滚，已经落库）；**可撤销**（v0.41）：拖动与对齐 / 等距都压进画布的位置撤销栈，`⌘Z` 逐步还原、至多 20 步；**排成一行 / 排成一列**（v0.52，≥ 2 张）：按固定 80 px 间距把选中的卡排成同一行（同 y）或同一列（同 x），顺序取当前位置（行按 x、列按 y 升序，相同再按另一轴），起点取外接框左上角；落库与撤销同上，撤销标签「排列」 | 目标 ③ | P1 / v0.34 · v0.52、v1.58 补充 |
@@ -1575,14 +1575,22 @@ SaaS 阶段的会话 cookie 与 MCP Bearer 推迟。
 - **`API-CORE-020` listChannels / createChannel** — 实现 `REQ-CORE-013`
   - `GET /channels` → `200 { items: ChannelDto[] }`，只含用户自己配的通道（本机 agent 见 `API-CORE-023`）
   - `POST /channels`，请求 `{ kind: "anthropic"|"gemini"|"openai"|"agent-sdk"|"codex", vendor?, label, endpoint?, model, apiKey? }`（`agent-sdk` / `codex` 两类本机订阅不收 Key，其余必填）；`kind=openai` 时 `endpoint` 必填（OpenAI 兼容基址，如 `https://api.deepseek.com/v1`），原生两家可缺省用官方端点；响应 `201 ChannelDto`（`status=unverified`）
+  - 重复通道防护（v1.67）：创建前查该用户已有通道，若存在相同 `endpoint` + `model` 且密钥相同的通道（两者都无密钥的本机订阅按同密钥算），不创建新通道，返回 `409 /errors/duplicate-channel`（扩展字段 `existingChannelId` 为已有通道 id）。密钥经解密比对；同端点同模型但密钥不同的两条视为有意并存（现有回归用例用同端点同模型的好 Key / 坏 Key 两条通道验证失败提示），不拦。并发同时提交仍可能各建一条（无唯一索引，见 `PAGE-CANVAS`「模型列表与多选」）
   - `ChannelDto = { id, kind, vendor, label, endpoint, model, apiKeyHint, status: "unverified"|"verified"|"failed", lastProbeAt, lastError, createdAt }`。**任何响应不含 `apiKey` 明文**，`apiKeyHint` 只有末 4 位
-  - 错误：`400 /errors/validation`（字段不合规；服务端未配置 `QUILT_SECRETS_KEY` 时也在这里报，点名该变量）
+  - 错误：`400 /errors/validation`（字段不合规；服务端未配置 `QUILT_SECRETS_KEY` 时也在这里报，点名该变量）、`409 /errors/duplicate-channel`（重复通道，见上）
 - **`API-CORE-021` updateChannel / deleteChannel**
   - `PATCH /channels/{id}`，请求 `{ label?, endpoint?, model?, apiKey? }`；`apiKey` 缺省或空串 = 不改；改了 `endpoint` / `model` / `apiKey` 任一项即把 `status` 重置为 `unverified`；响应 `200 ChannelDto`
   - `DELETE /channels/{id}` → `204`；已在排队 / 运行中的作业若引用该通道，运行时以 `errorClass=validation` 失败并说明「通道已删除」；删之前把用量台账里这个通道的快照名刷成它现在的显示名（v1.24 `ADR-036`）
 - **`API-CORE-022` probeRunner** — 实现 `REQ-CORE-013` 的「验证」
-  - `POST /runners/{runnerId}/probe`，`runnerId` 为 `API-CORE-023` 目录里的 id（`channel:<uuid>` / `model:<driver>:<model>` / `agent:<tool>`）；对模型类通道实际发一次最小请求（系统提示「只回复 OK」，`maxTokens` 8；超时按驱动分档：API 类 20 s、本机 Claude 订阅 60 s、本机 Codex 订阅 90 s——后两者每次都拉起本机 CLI 子进程；前端为这个接口等 100 s，见 §8「缓存与超时」）；对 `agent:*` 在 PATH 上找命令并取 `--version`（v0.32）
+  - `POST /runners/{runnerId}/probe`，`runnerId` 为 `API-CORE-023` 目录里的 id（`channel:<uuid>` / `model:<driver>:<model>` / `agent:<tool>`）；对模型类通道实际发一次最小请求（系统提示「只回复 OK」，`maxTokens` 64（v1.67，原 8：部分 Claude 等模型经本机 Magpie 网关在 8 token 时只回 `finish_reason=length` / `stop_reason=max_tokens`、正文为空，被误判失败）；探测请求带「接受截断」标记，HTTP 200 且仅因 token 上限截断（`finish_reason=length` / `stop_reason=max_tokens` / Gemini `MAX_TOKENS`，正文可能为空）判为验证通过，但 4xx/5xx、网络错误、鉴权失败、模型不存在等真实错误仍失败，不放宽；超时按驱动分档：API 类 20 s、本机 Claude 订阅 60 s、本机 Codex 订阅 90 s——后两者每次都拉起本机 CLI 子进程；前端为这个接口等 100 s，见 §8「缓存与超时」）；对 `agent:*` 在 PATH 上找命令并取 `--version`（v0.32）
   - 响应 `200 { ok, latencyMs?, detail?, error? }`；`channel:*` 的结果落库更新 `status` / `lastProbeAt` / `lastError`，其余不持久化
+- **`API-CORE-056` listChannelModels** — 实现 `REQ-CORE-013`（v1.67）
+  - `POST /channels/models`，服务端代发拉取端点模型列表；请求 `{ kind: "openai" | "anthropic", endpoint?, apiKey?, channelId? }`
+  - 传 `channelId` 且未传（或传空串）`apiKey` 时用库中该通道已保存的密钥（编辑场景）；`channelId` 不存在或不属于本人 → `404 /errors/not-found`；给了 `channelId` 而 `kind` 与通道类型不同 → `400 /errors/validation`；`endpoint` 缺省依次取库中通道的端点与 Anthropic 官方端点，OpenAI 兼容仍缺端点 → `400 /errors/validation`（`path: endpoint`）；无可用密钥 → `400 /errors/validation`（`path: apiKey`，密钥无法解密时同样报）
+  - 上游请求：`kind=openai` 发 `GET {endpoint}/models`，头 `Authorization: Bearer <key>`（`endpoint` 尾斜杠去掉，`http://127.0.0.1:3425/v1` → `/v1/models`）；`kind=anthropic` 发 `GET {endpoint || https://api.anthropic.com}/v1/models`（端点已以 `/v1` 结尾时不再重复拼），头 `x-api-key` 与 `anthropic-version: 2023-06-01`；返回 `has_more=true` 且带 `last_id` 时以 `after_id=<last_id>` 翻页合并（最多 100 页、遇到重复游标即停）
+  - 响应容错：兼容 `{ data: [...] }`、`{ models: [...] }` 与纯数组，条目为对象（`id`，或 `name` 兜底）或字符串；`display_name` / `displayName`、`owned_by` / `ownedBy`、`context_length` / `contextLength`、`max_output_tokens` / `maxOutputTokens` 都认；按 `id` 去重保序
+  - 成功 `200 { models: [{ id, displayName?, ownedBy?, contextLength?, maxOutputTokens? }] }`（字段名固定，前端按此对接）；`no-store`；响应不含密钥或密钥提示
+  - 上游总超时 10 s；失败统一 `502 /errors/channel-models-failed`（`title` 为按界面语言的清晰原因），区分连不上端点、超时、鉴权失败（上游 401/403）、端点不支持 `/models`（上游 404/405）、端点返回非 JSON 或无法识别的列表格式；上游错误正文若含密钥会被替换为 `***`，请求头不写日志、不进响应；请求校验与通道归属仍按上面的 4xx 返回
 - **`API-CORE-023` listRunners（原 `/v1/runners` 扩展）**
   - `GET /runners` → `{ items: RunnerOptionDto[], default }`，统一目录（v0.34 起没有「系统预置」——开源自用，云端通道都由用户自己在设置页配）：**用户自己配的通道**（`source=channel`，可用 = `status=verified`；`default` 取第一条可用的）+ **本机 agent**（`source=builtin`：`claude-code` 可用 = `PATH` 上找得到 `claude`，`hint` 为 `--version` 输出，不可用时 `unavailableReason` 与 `setupHint` 给出安装步骤）。
     没带通道的 LLM 作业（MCP 建的、辅助作业）建作业时填上 `default` 那条通道，一条都没有才回落到 `.env` 的 `LLM_DRIVER`
@@ -1907,7 +1915,7 @@ SaaS 阶段的会话 cookie 与 MCP Bearer 推迟。
 演进与弃用：契约随 `api/openapi.yaml` SemVer 版本化，当前 `0.1.0`（草稿，M1 冻结为 `1.0.0`）；弃用期 ≥ 90 天；兼容承诺对象：Web 前端、MCP 客户端（Claude Code / Codex / Cursor）；MCP 工具名与参数视同公开契约；v0.32 deprecated：`quilt.await_task` / `complete_task` / `fail_task` / `heartbeat_task`（已移除）。
 
 缓存与超时：读端点除修订（不可变、可缓存）外一律 `no-store`（编辑面写后即读，依 §2 规模画像读 QPS < 20 无缓存收益）；预览域 HTML 自 v0.49 起 `no-cache`——它每次下发都换成当前运行时，不是不可变响应（`API-CORE-016`），也因此不再走 CDN。
-FE 请求超时：普通 15 s，通道验证（`API-CORE-022`）100 s（v0.69：服务端按驱动最长等 90 s，共用 15 s 时 Codex 订阅的验证在服务端成功了、面板却报「保存失败」），SSE 长连接无超时（心跳 15 s）；仅幂等 GET 自动重试 1 次，写操作靠 `Idempotency-Key` 支持用户手动重试。
+FE 请求超时：普通 15 s，通道验证（`API-CORE-022`）100 s（v0.69：服务端按驱动最长等 90 s，共用 15 s 时 Codex 订阅的验证在服务端成功了、面板却报「保存失败」），SSE 长连接无超时（心跳 15 s）；仅幂等 GET 自动重试 1 次，写操作靠 `Idempotency-Key` 支持用户手动重试。拉取模型列表（`API-CORE-056`）服务端上游总超时 10 s，前端按普通请求 15 s 等。
 
 ## 9. 数据字典
 
@@ -2039,6 +2047,7 @@ v0.32 本地版只有一个主体：**本机用户**（`ROLE-Owner`，默认用�
 | `API-CORE-021` updateChannel / deleteChannel | ✓ | ✗ | ✗ | ✗ |
 | `API-CORE-022` probeRunner | ✓ | ✗ | ✗ | ✗ |
 | `API-CORE-023` listRunners | ✓ | ✓ `projects:read` | ✗ | ✗ |
+| `API-CORE-056` listChannelModels | ✓ | ✗ | ✗ | ✗ |
 | `API-CORE-025` adoptCandidate | ✓ | ✓ `projects:write` | ✗ | ✗ |
 | `API-CORE-026` listCandidates | ✓ | ✓ `projects:read` | ✗ | ✗ |
 | `API-CORE-027` updateProject | ✓ | ✓ `projects:write` | ✗ | ✗ |
@@ -2765,6 +2774,7 @@ CSS-only 覆盖不了的交互（拖拽、异步、跨组件联动）不在组�
 每行（v1.24）：厂商 logo（不垫底色）、显示名与一枚小胶囊（`API` 或 `订阅`）、次行等宽的模型 ID；状态列是一个色点加文字（已验证 / 未验证 / 验证失败），次行写密钥末 4 位、「Claude CLI 登录」或失败原因；最右是圆形图标按钮（验证；自建的另有编辑、删除，悬停出名字）。
 「本机 agent」表同一套列：Claude Code、Codex 各一行，次行是 CLI 版本，状态是「可用」或「不可用」，次行写「找到 claude 命令」或「如何配置」。两张表各有一行灰色表头（「我的模型 · 状态」「本机 agent · 状态」），行间发丝线。
 「添加模型」弹出面板：类型（Anthropic / Gemini / OpenAI 兼容 / 本机 Claude 订阅 / 本机 Codex 订阅，后两类只填显示名与模型）→ 若为 OpenAI 兼容再选厂商预设（自动填端点）→ 显示名、Endpoint、模型名、API Key（密码框，编辑时留空 = 不改）→「保存并验证」。
+模型列表与多选（v1.67，仅添加态；编辑已有通道保持原单模型编辑）：填好端点与 API Key 后给「拉取模型」动作（可在填完端点后自动触发一次，失败不阻塞手输），由服务端 `API-CORE-056` 代发，浏览器不把 Key 拼进 GET、不显示明文；模型名字段改为可搜索的多选下拉（复选框），每项显示 `displayName`（无则只显示 id）与等宽 `id`，列表内可搜索过滤（158 项量级可用）；可勾选多个，只选一个时等价原来的单选；仍保留「手动输入模型名」兜底（拉取失败或端点不支持 `/models`）。拉取失败 / 无权限 / 超时在面板内以 `role="alert"` 写出清晰原因并保留已填内容。提交时对每个选中模型逐条 `POST /v1/channels`：`label` 默认取 `displayName`（无则 `id`），可让用户编辑统一前缀（如 `Magpie · {name}`）；已存在相同 `endpoint + model` 的条目按已有通道列表预判跳过并汇总提示，仍撞上服务端 `409 /errors/duplicate-channel` 同样跳过不报成保存成功；随后逐条调 `POST /v1/runners/channel:<id>/probe` 验证，逐条反馈每条结果，验证通过的才进输入框下拉。编辑态若调拉取接口，只传 `{ kind, endpoint?, channelId }`，API Key 留空由服务端取库中已存密钥；Key 与端点都不回显。存储与接口层面非同一密钥可并存（见 `API-CORE-020`），界面按已有列表的 endpoint + model 预判跳过。
 保存后立即探测，结果就地显示；验证失败的通道保留在列表里带原因，但不进输入框下拉。
 两类本机订阅（v0.68）都没有 Key 与端点、只填模型名：「本机 Claude 订阅」（`kind=agent-sdk`）复用本机 `claude` 的登录态，「本机 Codex 订阅」（`kind=codex`）复用本机 `codex` 的 ChatGPT 登录态、经 `codex exec` 调模型。
 API 类通道的密钥加密落库，加密主密钥由首次启动写进 `~/.quilt/config.env`，用户不必手配（v0.32，`ADR-013`）。
@@ -2945,6 +2955,8 @@ favicon 用品牌的网站图标：小尺寸符号（由完整符号按 16 px �
 | `/errors/component-locked` | 409 | 直改落在共享组件实例里（v0.46 `REQ-EDIT-006`；体带 `component` 名） | 检查器不发请求就先挡住（运行时 `quilt:select` 带组件名），给「改组件 / 脱离共享」；真撞上（别的标签页刚把它记成组件）toast 点名组件并刷新 |
 | `/errors/component-name-taken` | 409 | 组件名在项目内已占用 | 名字框内联提示 |
 | `/errors/surface-name-taken` | 409 | 端名在项目内已占用（`API-CORE-054`） | 名字框内联提示 |
+| `/errors/duplicate-channel` | 409 | 创建通道时已有同端点、同模型、同密钥的通道（v1.67 `API-CORE-020`；体带 `existingChannelId`） | 跳过该条并提示已存在（前端先按已有通道列表预判） |
+| `/errors/channel-models-failed` | 502 | 拉取模型列表的上游请求失败（v1.67 `API-CORE-056`：连不上端点、超时、鉴权失败、端点不支持 `/models`、响应格式无法识别）；`title` 为按界面语言的原因，不含密钥 | 面板内 `role="alert"` 展示原因，保留手输模型名保存 |
 | `/errors/revision-conflict` | 409 | `expectedRevisionId` 已非当前版 | 提示「已被更新」，刷新后重试 |
 | `/errors/version-conflict` | 409 | 设计系统版本冲突；v0.46 起共享组件的 `expectedVersion` 过期也是它 | 同上 |
 | `/errors/job-finished` | 409 | 作业已终态，不可取消 | 忽略 |
@@ -3902,6 +3914,21 @@ v0.32 删除：`agent_task.expire` / `agent_task.lease_expire`（无派活任务
   Then 该行显示「验证失败」与供应商返回的原因，画布输入框的下拉里不出现它
   When 在设置页编辑它、填入正确的 Key 并再次验证
   Then 状态变为「已验证」，下拉里随即出现
+
+场景: 从端点拉取模型列表并多选添加 (REQ-CORE-013, v1.67)
+  Given 设置页「添加模型」选了 OpenAI 兼容、填好端点与 API Key
+  When 点「拉取模型」
+  Then 服务端 POST /v1/channels/models 代发 GET {endpoint}/models，响应 { models:[{id, displayName?, ownedBy?, contextLength?, maxOutputTokens?}] } 不含 Key
+  And 面板列出可搜索、可多选的模型（displayName + 等宽 id），手动输入模型名仍可用
+  When 勾选 ≥ 2 个模型并提交
+  Then 逐条 POST /v1/channels 创建并逐条 probe；label 缺省取 displayName（无则 id）；已验证的出现在画布输入框下拉
+  And 已有相同 endpoint + model 的条目跳过并提示；重复提交撞 409 /errors/duplicate-channel 时不产生重复通道
+
+场景: 探测 token 上限误判修复 (REQ-CORE-013, v1.67)
+  Given 某模型经本机兼容网关在 maxTokens 64 时 HTTP 200、finish_reason=length 或 stop_reason=max_tokens（正文可能为空）
+  When POST /v1/runners/channel:<id>/probe
+  Then 判定验证通过（ok=true，status=verified）
+  But 4xx/5xx、网络错误、鉴权失败、模型不存在等真实错误仍判定失败（ok=false，status=failed）
 
 场景: 这一轮交给本机 agent (REQ-CORE-011 / REQ-AGENT-003, v0.34)
   Given 输入框通道下拉选中「交给本机 Claude Code」

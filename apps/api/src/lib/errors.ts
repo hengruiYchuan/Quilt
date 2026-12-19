@@ -75,6 +75,10 @@ export const problems = {
   componentNameTaken: () => new Problem(409, '/errors/component-name-taken', L('组件名在项目内已占用', 'The component name is already taken in this project')),
   // 端（REQ-CORE-049）：端名项目内不重名（不分大小写）
   surfaceNameTaken: () => new Problem(409, '/errors/surface-name-taken', L('已经有叫这个名字的一端', 'There is already a surface with this name')),
+  // 重复通道（v1.67 API-CORE-020）：同端点、同模型、同密钥
+  duplicateChannel: (existingChannelId?: string) => new Problem(409, '/errors/duplicate-channel', L('已存在相同端点与模型的通道', 'A channel with the same endpoint and model already exists'), existingChannelId ? { existingChannelId } : {}),
+  // 拉取模型列表失败（v1.67 API-CORE-056）：具体原因按请求语言放在 title，不含密钥
+  channelModelsFailed: (reason: Localized) => new Problem(502, '/errors/channel-models-failed', reason),
   versionConflict: (what: Localized = L('设计系统', 'Design system')) => new Problem(409, '/errors/version-conflict', L(`${what.zh}版本冲突`, `${what.en} version conflict`)),
   jobFinished: () => new Problem(409, '/errors/job-finished', L('作业已结束', 'The job has already finished')),
   jobNotFinished: () => new Problem(409, '/errors/job-not-finished', L('作业尚未完成', 'The job has not finished yet')),

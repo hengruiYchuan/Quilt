@@ -56,7 +56,9 @@ export function createApp() {
     if (!Object.values(c.req.param()).every((v) => UUID.test(v))) throw problems.notFound();
     await next();
   };
-  for (const p of ['projects', 'screens', 'jobs', 'components', 'assets', 'design-presets', 'channels', 'surfaces']) app.use(`/v1/${p}/:id/*`, uuidParams);
+  for (const p of ['projects', 'screens', 'jobs', 'components', 'assets', 'design-presets', 'surfaces']) app.use(`/v1/${p}/:id/*`, uuidParams);
+  // POST /v1/channels/models（API-CORE-056 v1.67）是集合上的动作，:id 不是资源 id，放行；其余 /v1/channels/:id/* 照旧按 UUID 校验
+  app.use('/v1/channels/:id/*', (c, next) => (c.req.path === '/v1/channels/models' && c.req.method === 'POST' ? next() : uuidParams(c, next)));
   // 搬进项目（API-CORE-055）的路径是 /sketchbook/drafts/move，与 /sketchbook/drafts/:id 同一层
   app.use('/v1/sketchbook/drafts/:id/*', (c, next) => (c.req.param('id') === 'move' ? next() : uuidParams(c, next)));
   app.use('/v1/projects/:projectId/messages/:id/*', uuidParams);

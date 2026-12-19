@@ -528,6 +528,16 @@ export const updateChannelSchema = z.object({
   apiKey: z.string().max(500).optional(),
 }).refine((v) => Object.keys(v).length > 0, 'empty patch');
 export type ChannelDto = { id: string; kind: ChannelKind; vendor: ChannelVendor; label: string; endpoint: string | null; model: string; apiKeyHint: string | null; status: ChannelStatus; lastProbeAt: string | null; lastError: string | null; createdAt: string };
+// 拉取端点模型列表（API-CORE-056 / REQ-CORE-013 v1.67）：服务端代发，前端只给参数与拿回模型元数据，密钥不进响应
+export const fetchChannelModelsSchema = z.object({
+  kind: z.enum(['openai', 'anthropic']),
+  endpoint: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), endpointSchema.optional()),
+  apiKey: z.preprocess((v) => (v === '' ? undefined : v), z.string().max(500).optional()),
+  channelId: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.uuid().optional()),
+});
+export type FetchChannelModelsInput = z.infer<typeof fetchChannelModelsSchema>;
+export type ChannelModelDto = { id: string; displayName?: string; ownedBy?: string; contextLength?: number; maxOutputTokens?: number };
+export type ChannelModelsDto = { models: ChannelModelDto[] };
 export type ProbeResultDto = { ok: boolean; latencyMs?: number; detail?: string; error?: string };
 export type RunnerOptionDto = {
   id: string; label: string; hint?: string; runner: Runner; available: boolean; unavailableReason?: string; vision: boolean;
