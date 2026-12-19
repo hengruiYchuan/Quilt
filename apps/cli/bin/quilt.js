@@ -5,6 +5,7 @@ import { mkdirSync, existsSync, writeFileSync, readFileSync, chmodSync } from 'n
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const argv = process.argv.slice(2);
 // 终端提示与 config.env 注释的语言（REQ-CORE-046）：命令行没有浏览器语言可跟，跟系统语言——LC_ALL → LC_MESSAGES → LANG，
@@ -19,7 +20,7 @@ if (argv.includes('--help') || argv.includes('-h')) {
 const major = Number(process.versions.node.split('.')[0]);
 if (major < 22) { console.error(t(`Quilt 需要 Node.js 22 或更新（当前 ${process.versions.node}）`, `Quilt requires Node.js 22 or later (current: ${process.versions.node})`)); process.exit(1); }
 
-const dist = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../dist');
+const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const home = path.resolve(opt('home', process.env.QUILT_HOME || path.join(os.homedir(), '.quilt')));
 // 目录 0700、config.env 0600（§15 本机密钥文件，v1.03）：里面有主密钥与 API Key，按默认 umask 落成 0755 / 0644 时
 // 同机其他账号读得到。新建时按这个权限建，已有的（老版本建的）每次启动补一次 chmod
@@ -57,4 +58,4 @@ Object.assign(process.env, {
 });
 process.on('SIGINT', () => { console.log('\n[quilt] bye'); process.exit(0); });
 process.on('SIGTERM', () => process.exit(0));
-await import(path.join(dist, 'server.mjs'));
+await import(pathToFileURL(path.join(dist, 'server.mjs')).href);
