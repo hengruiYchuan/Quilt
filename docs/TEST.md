@@ -6,11 +6,11 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 状态 | 生效（设计文档 v1.66 预览域的 `frame-ancestors` 不再写 `[::1]`：改 `TC-CORE-070` 第 1、2 步，改动前 RUN-374 不过，改后 RUN-376 局部轮通过，§7 删去 CSP 报错那一条、加 `TC-CORE-070` 排在 `060`、`061` 之后第 3 步不过那一条；设计文档 v1.65 手机端的导出原型与手机页草稿在电脑上打开时按手机尺寸摆在窗口正中：新增 `TC-PROTO-018`，`TC-CORE-189` 加第 5 步，`TC-PROTO-005`、`TC-PROTO-012`、`TC-PROTO-017` 改在 390×844 下打开，RUN-371 局部轮 PROTO 与草稿下载通过（`TC-PROTO-014` 是 §7 登记项）；设计文档 v1.64 共享组件按端分开：新增 `TC-CORE-198`，改 `TC-EDIT-046` 第 5 步，RUN-369 通过，RUN-370 全量轮 270/281，`TC-EDIT-001` 查出「已更新」角标被定时器清掉的缺陷，修后 RUN-372 通过；设计文档 v1.63 全屏视图里屏和输入框叠在一起时屏在上面、输入框在用时提到屏上面：新增 `TC-CORE-197`，改 `TC-CORE-194` 第 1 步，改动前 RUN-365 不过（重叠处点到输入框），改后 RUN-366 通过，RUN-367 局部轮 29/33，`TC-CORE-175`、`TC-CORE-187` 点到了屏后面的控件，脚本改成先点进输入框；量出 390 宽时输入框被屏整个盖住，窄窗口改成输入框在上面，RUN-368 整套 SURFACES 24/24；设计文档 v1.62 DESIGN.md 的全局块不占 20 KB、加全局脚本与只给一端的块、生成提示词里只带摘要：新增 `TC-EDIT-046`，改 `TC-EDIT-045`，RUN-363 局部轮 2/2 通过，RUN-364 全量轮 270/279 通过、没有失败，跳过 6 条要真实模型的或另行执行的，待人工 2 条，`TC-CORE-023` 预期失败；设计文档 v1.61 全屏视图两栏标题行的收起钮：新增 `TC-CORE-196`，改动前 RUN-360 不过（标题行没有收起钮），改后 RUN-361 通过，RUN-362 局部轮 29/31、跳过 2 条要真实模型的；设计文档 v1.60 全屏视图的布局对齐草稿本：新增 `TC-CORE-195`，改动前 RUN-356 不过（工具条在顶栏下面一行，两栏开着时工具条上没有开合钮），改后 RUN-357 通过（手机屏 381×824），RUN-358 局部轮 71/74，`TC-CORE-173` 第 6 步因桌面端已能 1:1 放下而不过，脚本改成视口 1280×800，RUN-359 复测通过，跳过 2 条要真实模型；设计文档 v1.59 全屏视图里输入框浮在设备上：新增 `TC-CORE-194`，改动前 RUN-353 不过（手机屏 279×603），改后 RUN-354 局部轮 26/29，`TC-CORE-194` 通过（362×784），`TC-CORE-172` 第 5 步点底栏点到输入框，脚本改成先收起，RUN-355 复测通过；设计文档 v1.57 DESIGN.md 的 `css global` 块作为全局样式：新增 `TC-EDIT-045`，RUN-350 全量轮 264/275 通过，`TC-EDIT-045` 通过；失败 2 条（`TC-CORE-088` 开头 `fetch failed`、`TC-PROTO-014` 即 §7 那一条像素不够）都是偶发，RUN-352 复测与整套 PROTO 通过；跳过 6 条要真实模型的或另行执行的，待人工 2 条，`TC-CORE-023` 预期失败；设计文档 v1.58 多选里有组件卡时也出排列条：新增 `TC-CORE-193`，RUN-351 局部轮 23/26，跳过 3 条（2 条要真实模型，`TC-CORE-031` 的端口被并行会话占着）；收起看板时新草稿刚被认领、地址还没换过去，草稿会被摆回看板（§7 `TC-CORE-105` 那一条）：新增源自缺陷用例 `TC-CORE-192`，修复前 RUN-347 连跑 3 次都失败，修复后 RUN-348 连跑 3 次通过，RUN-349 局部轮 49/51、跳过 2 条要真实模型的，§7 删去该条；设计文档 v1.55 草稿本里下载当前这张草稿：新增 `TC-CORE-189`～`191`，RUN-342 首轮两条是脚本问题、RUN-343 复测通过，RUN-344 局部轮 59/66，三条失败是 §7 的 `TC-CORE-105` 与两条脚本问题、RUN-345 复测通过，悬停说明缩成一行后 RUN-346 通过；设计文档 v1.56 本机多个 Claude 账号撞额度换账号：新增 `TC-CORE-188`，RUN-341 局部轮 1/2 通过，`TC-CORE-039` 两轮真实回合都经挑账号程序跑通，第 3 步模型改屏没带 `jobId`、登 §7；设计文档 v1.54 窄窗口里屏目录与状态的抽屉停在输入框上方：新增源自缺陷用例 `TC-CORE-187`，修复前 RUN-339 失败，修复后 RUN-340 复测与整套 SURFACES、冒烟级 26/28 通过、跳过 2 条要真实模型的；设计文档 v1.53 全屏视图的屏目录把点得到的屏收成一条：新增 `TC-CORE-186`，改 `TC-CORE-172` 第 2～4 步、`TC-CORE-173` 第 4、5 步，RUN-336 局部轮 24/27 通过，`TC-CORE-186` 第 7 步是脚本问题，RUN-337 复测通过并补跑 `TC-AGENT-011`，RUN-338 屏目录每项只写屏名后局部轮 26/28 通过、跳过 2 条要真实模型的；设计文档 v1.52 项目下分端、项目的全屏视图、端上的状态维度、草稿本搬进项目：新增 `TC-CORE-168`～`185`，改 `TC-AGENT-011` 第 1 步、`TC-CORE-149` 第 4、7 步、`TC-CORE-023` 第 2 步，RUN-333 全量轮 256/267 通过，`TC-CORE-036` 是脚本问题、`TC-PROTO-014` 是偶发（登 §7）、`TC-CORE-023` 第 2 步没跟上新顶栏；删端归档补齐后 RUN-334 复测 44/48 通过、跳过 4 条要真实模型的，RUN-335 `TC-CORE-023` 第 2 步通过、停在 §7 已知点；设计文档 v1.51 单屏 HTML 取消 256 KB 上限：新增 `TC-CORE-167`，改 `TC-CORE-116` 第 5 步与 `TC-AGENT-011` 第 7c 步，RUN-332 局部轮 52/54 通过、跳过 2 条要真实模型的；设计文档 v1.49 截图浏览器闲置关掉、v1.50 只改选中的几块时要动外面一层就不改：新增 `TC-CORE-166`、`TC-EDIT-044`，RUN-328 因前端产物没重新构建失败 1 条，重建后 RUN-329 通过，RUN-330 局部轮 57/62、两条失败与本轮改动无关，RUN-331 复测通过；草稿本里按着 `Shift` 点中一块后紧接着按 `Shift+↑` 走的是上一块：源自缺陷用例 `TC-EDIT-043` 修复前 RUN-326 失败、修复后 RUN-327 草稿本整套通过，`TC-EDIT-041` 第 4 步的偶发失败同一原因，连跑 8 次不再出现；v1.48 草稿本胶囊不带草稿名，`TC-CORE-122` 通过；设计文档 v1.44～v1.47：目标标签一行横滚、输入框拖边改宽、↑ / ↓ 翻发过的话、输入框与草稿不再冒出滚动条；两条源自缺陷用例修复前 RUN-320 失败、修复后 RUN-321 通过；RUN-321 两条新用例失败，`TC-CORE-165` 是实现错、`TC-CORE-163` 是脚本写死，修完 RUN-322～324 复测都过，标签条的溢出提示改成边缘渐隐后 RUN-325 局部轮全过；v1.43 回到旧版只换当前版后 RUN-317 局部轮除两条外都过，`TC-CORE-114` 是脚本问题、改后 RUN-318 通过，`TC-CORE-151` 紧跟 `TC-CORE-063` 时偶尔断连、HEAD 同现，登 §7；v1.41 导出原型的三处缺陷修复后 RUN-316 复测轮全过；§7 登记的 `TC-CORE-023` 仍在；需真实模型的用例跳过；`TC-CORE-020` / `TC-AGENT-010` 待人工） |
+| 状态 | 生效（设计文档 v1.67「添加模型」可从端点拉取模型列表并搜索、多选一次创建，探测 token 上限误判修复：新增 `TC-CORE-199`～`TC-CORE-203`，RUN-377 局部轮（无头真实浏览器走查 + 本机 Magpie 实测 + 定向单测）通过 43/43，未跑全量单测 / `pnpm typecheck` / 全量 e2e（审批红线，待用户同意）；设计文档 v1.66 预览域的 `frame-ancestors` 不再写 `[::1]`：改 `TC-CORE-070` 第 1、2 步，改动前 RUN-374 不过，改后 RUN-376 局部轮通过，§7 删去 CSP 报错那一条、加 `TC-CORE-070` 排在 `060`、`061` 之后第 3 步不过那一条；设计文档 v1.65 手机端的导出原型与手机页草稿在电脑上打开时按手机尺寸摆在窗口正中：新增 `TC-PROTO-018`，`TC-CORE-189` 加第 5 步，`TC-PROTO-005`、`TC-PROTO-012`、`TC-PROTO-017` 改在 390×844 下打开，RUN-371 局部轮 PROTO 与草稿下载通过（`TC-PROTO-014` 是 §7 登记项）；设计文档 v1.64 共享组件按端分开：新增 `TC-CORE-198`，改 `TC-EDIT-046` 第 5 步，RUN-369 通过，RUN-370 全量轮 270/281，`TC-EDIT-001` 查出「已更新」角标被定时器清掉的缺陷，修后 RUN-372 通过；设计文档 v1.63 全屏视图里屏和输入框叠在一起时屏在上面、输入框在用时提到屏上面：新增 `TC-CORE-197`，改 `TC-CORE-194` 第 1 步，改动前 RUN-365 不过（重叠处点到输入框），改后 RUN-366 通过，RUN-367 局部轮 29/33，`TC-CORE-175`、`TC-CORE-187` 点到了屏后面的控件，脚本改成先点进输入框；量出 390 宽时输入框被屏整个盖住，窄窗口改成输入框在上面，RUN-368 整套 SURFACES 24/24；设计文档 v1.62 DESIGN.md 的全局块不占 20 KB、加全局脚本与只给一端的块、生成提示词里只带摘要：新增 `TC-EDIT-046`，改 `TC-EDIT-045`，RUN-363 局部轮 2/2 通过，RUN-364 全量轮 270/279 通过、没有失败，跳过 6 条要真实模型的或另行执行的，待人工 2 条，`TC-CORE-023` 预期失败；设计文档 v1.61 全屏视图两栏标题行的收起钮：新增 `TC-CORE-196`，改动前 RUN-360 不过（标题行没有收起钮），改后 RUN-361 通过，RUN-362 局部轮 29/31、跳过 2 条要真实模型的；设计文档 v1.60 全屏视图的布局对齐草稿本：新增 `TC-CORE-195`，改动前 RUN-356 不过（工具条在顶栏下面一行，两栏开着时工具条上没有开合钮），改后 RUN-357 通过（手机屏 381×824），RUN-358 局部轮 71/74，`TC-CORE-173` 第 6 步因桌面端已能 1:1 放下而不过，脚本改成视口 1280×800，RUN-359 复测通过，跳过 2 条要真实模型；设计文档 v1.59 全屏视图里输入框浮在设备上：新增 `TC-CORE-194`，改动前 RUN-353 不过（手机屏 279×603），改后 RUN-354 局部轮 26/29，`TC-CORE-194` 通过（362×784），`TC-CORE-172` 第 5 步点底栏点到输入框，脚本改成先收起，RUN-355 复测通过；设计文档 v1.57 DESIGN.md 的 `css global` 块作为全局样式：新增 `TC-EDIT-045`，RUN-350 全量轮 264/275 通过，`TC-EDIT-045` 通过；失败 2 条（`TC-CORE-088` 开头 `fetch failed`、`TC-PROTO-014` 即 §7 那一条像素不够）都是偶发，RUN-352 复测与整套 PROTO 通过；跳过 6 条要真实模型的或另行执行的，待人工 2 条，`TC-CORE-023` 预期失败；设计文档 v1.58 多选里有组件卡时也出排列条：新增 `TC-CORE-193`，RUN-351 局部轮 23/26，跳过 3 条（2 条要真实模型，`TC-CORE-031` 的端口被并行会话占着）；收起看板时新草稿刚被认领、地址还没换过去，草稿会被摆回看板（§7 `TC-CORE-105` 那一条）：新增源自缺陷用例 `TC-CORE-192`，修复前 RUN-347 连跑 3 次都失败，修复后 RUN-348 连跑 3 次通过，RUN-349 局部轮 49/51、跳过 2 条要真实模型的，§7 删去该条；设计文档 v1.55 草稿本里下载当前这张草稿：新增 `TC-CORE-189`～`191`，RUN-342 首轮两条是脚本问题、RUN-343 复测通过，RUN-344 局部轮 59/66，三条失败是 §7 的 `TC-CORE-105` 与两条脚本问题、RUN-345 复测通过，悬停说明缩成一行后 RUN-346 通过；设计文档 v1.56 本机多个 Claude 账号撞额度换账号：新增 `TC-CORE-188`，RUN-341 局部轮 1/2 通过，`TC-CORE-039` 两轮真实回合都经挑账号程序跑通，第 3 步模型改屏没带 `jobId`、登 §7；设计文档 v1.54 窄窗口里屏目录与状态的抽屉停在输入框上方：新增源自缺陷用例 `TC-CORE-187`，修复前 RUN-339 失败，修复后 RUN-340 复测与整套 SURFACES、冒烟级 26/28 通过、跳过 2 条要真实模型的；设计文档 v1.53 全屏视图的屏目录把点得到的屏收成一条：新增 `TC-CORE-186`，改 `TC-CORE-172` 第 2～4 步、`TC-CORE-173` 第 4、5 步，RUN-336 局部轮 24/27 通过，`TC-CORE-186` 第 7 步是脚本问题，RUN-337 复测通过并补跑 `TC-AGENT-011`，RUN-338 屏目录每项只写屏名后局部轮 26/28 通过、跳过 2 条要真实模型的；设计文档 v1.52 项目下分端、项目的全屏视图、端上的状态维度、草稿本搬进项目：新增 `TC-CORE-168`～`185`，改 `TC-AGENT-011` 第 1 步、`TC-CORE-149` 第 4、7 步、`TC-CORE-023` 第 2 步，RUN-333 全量轮 256/267 通过，`TC-CORE-036` 是脚本问题、`TC-PROTO-014` 是偶发（登 §7）、`TC-CORE-023` 第 2 步没跟上新顶栏；删端归档补齐后 RUN-334 复测 44/48 通过、跳过 4 条要真实模型的，RUN-335 `TC-CORE-023` 第 2 步通过、停在 §7 已知点；设计文档 v1.51 单屏 HTML 取消 256 KB 上限：新增 `TC-CORE-167`，改 `TC-CORE-116` 第 5 步与 `TC-AGENT-011` 第 7c 步，RUN-332 局部轮 52/54 通过、跳过 2 条要真实模型的；设计文档 v1.49 截图浏览器闲置关掉、v1.50 只改选中的几块时要动外面一层就不改：新增 `TC-CORE-166`、`TC-EDIT-044`，RUN-328 因前端产物没重新构建失败 1 条，重建后 RUN-329 通过，RUN-330 局部轮 57/62、两条失败与本轮改动无关，RUN-331 复测通过；草稿本里按着 `Shift` 点中一块后紧接着按 `Shift+↑` 走的是上一块：源自缺陷用例 `TC-EDIT-043` 修复前 RUN-326 失败、修复后 RUN-327 草稿本整套通过，`TC-EDIT-041` 第 4 步的偶发失败同一原因，连跑 8 次不再出现；v1.48 草稿本胶囊不带草稿名，`TC-CORE-122` 通过；设计文档 v1.44～v1.47：目标标签一行横滚、输入框拖边改宽、↑ / ↓ 翻发过的话、输入框与草稿不再冒出滚动条；两条源自缺陷用例修复前 RUN-320 失败、修复后 RUN-321 通过；RUN-321 两条新用例失败，`TC-CORE-165` 是实现错、`TC-CORE-163` 是脚本写死，修完 RUN-322～324 复测都过，标签条的溢出提示改成边缘渐隐后 RUN-325 局部轮全过；v1.43 回到旧版只换当前版后 RUN-317 局部轮除两条外都过，`TC-CORE-114` 是脚本问题、改后 RUN-318 通过，`TC-CORE-151` 紧跟 `TC-CORE-063` 时偶尔断连、HEAD 同现，登 §7；v1.41 导出原型的三处缺陷修复后 RUN-316 复测轮全过；§7 登记的 `TC-CORE-023` 仍在；需真实模型的用例跳过；`TC-CORE-020` / `TC-AGENT-010` 待人工） |
 | Owner | @bug |
 | 关联设计文档 | `docs/DESIGN.md` |
 | 被测系统 | `~/Documents/Projects/Quilt`（Web 画布 + API/MCP 服务 + Worker + 预览域服务） |
-| 最后更新 | 2026-11-04（设计文档 v1.66，改 `TC-CORE-070`，登记 RUN-374～RUN-376；2026-11-03 设计文档 v1.59～v1.65，新增 `TC-CORE-194`～`TC-CORE-198`、`TC-EDIT-046`、`TC-PROTO-018`，改 `TC-EDIT-045`、`TC-EDIT-046`、`TC-CORE-189`、`TC-PROTO-005`、`TC-PROTO-012`、`TC-PROTO-017`，登记 RUN-353～RUN-373；2026-11-02 设计文档 v1.57、v1.58，新增 `TC-EDIT-045`、`TC-CORE-193`，登记 RUN-350～RUN-352；2026-10-31 设计文档 v1.55、v1.56，`TC-CORE-105` 偶发失败的修复，登记 RUN-341～RUN-349） |
+| 最后更新 | 2026-12-20（设计文档 v1.67，新增 `TC-CORE-199`～`TC-CORE-203`，登记 RUN-377）；2026-11-04（设计文档 v1.66，改 `TC-CORE-070`，登记 RUN-374～RUN-376；2026-11-03 设计文档 v1.59～v1.65，新增 `TC-CORE-194`～`TC-CORE-198`、`TC-EDIT-046`、`TC-PROTO-018`，改 `TC-EDIT-045`、`TC-EDIT-046`、`TC-CORE-189`、`TC-PROTO-005`、`TC-PROTO-012`、`TC-PROTO-017`，登记 RUN-353～RUN-373；2026-11-02 设计文档 v1.57、v1.58，新增 `TC-EDIT-045`、`TC-CORE-193`，登记 RUN-350～RUN-352；2026-10-31 设计文档 v1.55、v1.56，`TC-CORE-105` 偶发失败的修复，登记 RUN-341～RUN-349） |
 
 变更记录（登用例增改，不登执行轮次）：
 
@@ -18,11 +18,11 @@
 
 | 日期 | 改动 | 作者 |
 | --- | --- | --- |
+| 2026-12-20 | 设计文档 v1.67（「添加模型」可从端点拉取模型列表并搜索、多选一次创建；探测 `maxTokens` 8→64 与截断判定）：新增 `TC-CORE-199`～`TC-CORE-203`（本机无头走查，待并入 `tests/e2e/settings.ts`）；§3 单测覆盖补 `api/channelModels`（阶段 1 已登记） | 测试工程师 |
 | 2026-11-04 | 设计文档 v1.66（预览域的 `frame-ancestors` 不再写 `[::1]`）：`TC-CORE-070` 第 1 步改成不含 `[::1]` 的写法，第 2 步加「控制台没有 CSP 报错」；§7 删去「画布页 console 每次聚焦报一条 CSP 错误」 | @bug |
 | 2026-11-03 | 设计文档 v1.65（手机端的导出原型与手机页草稿在电脑上打开时按手机尺寸摆在窗口正中）：新增 `TC-PROTO-018`（在 `tests/e2e/proto.ts`）；`TC-CORE-189` 加第 5 步（改成手机页再下载）；`TC-PROTO-005` 第 3 步、`TC-PROTO-012` 第 6b、6c 步、`TC-PROTO-017` 改在 390×844 的窗口里打开，测的仍是整页的 hash 路由 | @bug |
 | 2026-11-03 | 设计文档 v1.64（共享组件按端分开，每个组件只属于一端）：新增 `TC-CORE-198`（在 `tests/e2e/surfaces.ts`）；`TC-EDIT-046` 第 5 步改成两端各建一个 `Dot`，组件预览按组件那一端取全局块，地址不再带 `&surface=` | @bug |
 | 2026-11-03 | 设计文档 v1.63（全屏视图里屏和输入框叠在一起时屏在上面，输入框在用时才提到屏上面）：新增 `TC-CORE-197`（在 `tests/e2e/surfaces.ts`）；`TC-CORE-194` 改名「输入框不占设备台，设备台铺到底边」，第 1 步不再取输入框中心的 `elementFromPoint`（谁在上面归 `TC-CORE-197`）；`TC-CORE-175` 第 2 步、`TC-CORE-187` 第 3 步先点进输入框 | @bug |
-| 2026-11-03 | 设计文档 v1.62（DESIGN.md 的全局块不占 20 KB，加全局脚本与只给一端的块，提示词里只带摘要）：新增 `TC-EDIT-046`（在 `tests/e2e/edit.ts`）；`TC-EDIT-045` 第 1 步的单测移到 `tests/unit/core/globals.test.ts`，第 2 步改成返回的 `tokens` 里没有 `globalCss`，第 5 步写明回刷后的内容 | @bug |
 
 ## 2. 测试范围 / 不测什么
 
@@ -102,6 +102,7 @@
   `core/runtime`（v1.06）在 happy-dom 里执行预览运行时，断言它发给父页的每条消息都过 `previewMessageSchema`、`runtime.ts` 与 `preview-runtime.js` 一致，v1.08 起另断言屏内的选中框、标签、修改标记用 `quilt:mode` 带来的颜色、换一套当场换色，源码里除叠层遮罩外没有写死的颜色；`web/brand`（v1.08）断言外壳样式只经 `brand/` 的三份文件（`apps/web/src/brand/` 的副本，v1.09）进来、没有自写映射，副本与本机 `brand/` 一致（`scripts/sync-brand.mjs --check`，本机没有 `brand/` 时跳过），组件里没有 hover 色、ring 焦点环、禁用透明度、背景模糊类与 hex，样式表不用渐变、背景模糊、文字阴影，首帧脚本与 `lib/theme.ts` 用同一个存储键；`api/bundle` 另断言前端只从 `@quilt/core/browser` 引、这个出口的 import 图里没有 linkedom 与 prelude（v1.06）。
   `api/bundle` 按 `apps/cli/build.mjs` 同样的参数打一遍打包入口，断言静态 import 图无环（v0.82：环会让打包形态冷启动时顶层 await 永不落定、退出码 13）。
   `core/sketch`（v1.13）断言草稿名的截取、根元素画框的解析、草稿与普通屏的截图尺寸、造 / 改屏 / 放进项目三处请求里的画框与 `restyle`、`quilt:draft-size` 消息，以及草稿系统提示词（以生成器标记开头、`auto` 时要模型声明画框、不带设计系统与 token 类）。
+- 本机 Magpie 实测（v1.67，`TC-CORE-199`～`TC-CORE-203`）：需要本机 `http://127.0.0.1:3425/v1` 与 token（从 `C:\Users\30743\.claude\settings.json` 的 `env.ANTHROPIC_AUTH_TOKEN` 本地读取，**严禁打印/写入日志/评论/提交**）；只在独立端口栈 + 隔离数据目录（如 `API_PORT=3420 PREVIEW_PORT=3421 QUILT_DATA_DIR=.e2e/merc133/data`，PGlite，`WEB_DIST=apps/web/dist`）上跑，不碰 `:3100` 开发实例与开发库 `quilt`；无 Magpie 时这组用例跳过。
 - LLM 故障注入：`LLM_STUB=503 pnpm dev` 让所有调用返回 503；`LLM_STUB=fixture` 回放固定 HTML（需要确定性时使用，用例中显式注明）。
   stub 驱动认指令里的 `[stub-hold:<毫秒>]`（写进系统提示或用户提示都算）：这次调用先拖这么久再回，且不理会中止信号——用来造「作业在跑的那一阵」与「模型已经在回来的路上时被取消」（`TC-EDIT-019`、`TC-CORE-065`，v0.79）。
   stub 驱动出整屏时另认 `[stub-pad:<字节数>]`：在 `main` 末尾垫一段这么长的隐藏文字，造超过 256 KB 的屏（`TC-CORE-167`，v1.51）。
@@ -2483,6 +2484,66 @@ v0.80 起，执行脚本 `tests/e2e/canvas.ts`（`pnpm --filter @quilt/tests e2e
 
 后置：关掉开关，恢复权限。
 
+#### `TC-CORE-199` 拉取端点模型列表并搜索、多选一次创建 — 对应 `REQ-CORE-013`（`API-CORE-056`、`PAGE-CANVAS`，v1.67）· 级别: 回归 · 执行者: AI
+
+前置：隔离测试栈（独立端口 + 隔离数据目录，不碰 `:3100`）；本机 Magpie `http://127.0.0.1:3425/v1` 与 token（从本机 `C:\Users\30743\.claude\settings.json` 的 `env.ANTHROPIC_AUTH_TOKEN` 本地读取，不入日志/用例）；打开 `/p/<项目>?settings=models`；视口 1440×900。
+脚本 `.e2e/merc133/verify-merc133.mts`（RUN-377 本机无头走查；待并入 `tests/e2e/settings.ts`）。
+
+| # | 操作 | 预期 |
+| --- | --- | --- |
+| 1 | 「添加模型」→ 类型「OpenAI 兼容」→ 厂商预设「自定义 OpenAI 兼容端点」，填端点 `http://127.0.0.1:3425/v1` 与 API Key | 填完自动触发一次拉取（也可手动点「拉取模型」）；`POST /v1/channels/models` 200 且 `Cache-Control: no-store`；拉取到约 158 个模型；响应不含明文 Key |
+| 2 | 点开模型选择器 | 列出 158 个复选框；每项显示 `displayName` 与等宽 `id`；输入 `claude-sonnet` 过滤后只剩匹配项（约 8 项），`aigo0-claude/claude-sonnet-5-5` 可见、`auto/deepseek-v4.1-flash` 不出现 |
+| 3 | 勾选 `aigo0-claude/claude-sonnet-5-5` 与 `aigo0-claude/claude-opus-5-5`；按 `Esc` | 选择器摘要写「已选 2 个模型」；`Esc` 只关下拉，添加弹层还在；「显示名」变为「统一前缀」（可空） |
+| 4 | 统一前缀填 `Magpie`，点「保存并验证」 | 逐条 `POST /v1/channels` 创建并 `POST /v1/runners/channel:<id>/probe` 验证；提示「已创建 2 个模型」并关闭弹层；列表出现 `Magpie · Claude Sonnet 5.5`、`Magpie · Claude Opus 5.5`，状态「已验证」；`GET /v1/channels` 两条 `status=verified` 且响应不含明文 Key |
+| 5 | 打开画布输入框的模型下拉；`GET /v1/runners` | 下拉「云端模型」组出现上述两条（`GET /v1/runners` 两条 `available=true`），本机 agent 两项与「管理模型…」照常 |
+| 6 | 换英文界面打开「添加模型」选 OpenAI 兼容 | 按钮写 `Fetch models`，显示名字段写 `Display name`，与中文键一一对应 |
+
+#### `TC-CORE-200` 拉取失败有明确错误且仍可手动输入保存 — 对应 `REQ-CORE-013`（`API-CORE-056`、`/errors/channel-models-failed`，v1.67）· 级别: 回归 · 执行者: AI
+
+前置：隔离测试栈；本机 Magpie 可达；另一条本地假上游对 `GET /v1/models` 与 `POST /v1/chat/completions` 回 401（错误体里故意回显 Key 以校验脱敏）。
+脚本 `.e2e/merc133/verify-merc133.mts`（RUN-377；含本地假上游）。
+
+| # | 操作 | 预期 |
+| --- | --- | --- |
+| 1 | 添加模型（OpenAI 兼容 + 自定义），端点填不可达的 `http://127.0.0.1:3999/v1`、任意 API Key | 自动拉取失败，面板内 `role="alert"` 显示「连不上端点：fetch failed」；文案不回显 Key；手动输入模型名的输入框仍在 |
+| 2 | 填显示名 `Manual Fallback` 与模型名 `manual-model-x`，点「保存并验证」 | 通道仍被创建（`GET /v1/channels` 能查到，`status=failed`），面板保留并提示验证失败 |
+| 3 | 直接 `POST /v1/channels/models`：缺 `endpoint`；Magpie 错误路径 `http://127.0.0.1:3425/wrong`；死端点；假上游 401 | 依次为 400 `/errors/validation`（`errors[].path=endpoint`）；502 `/errors/channel-models-failed`「端点不支持 /models（HTTP 404）」；502「连不上端点」；502「鉴权失败（HTTP 401）」，上游错误体里的 Key 被替为 `***` |
+
+#### `TC-CORE-201` 重复通道跳过提示与 409 兜底 — 对应 `REQ-CORE-013`（`API-CORE-020`、`/errors/duplicate-channel`，v1.67）· 级别: 回归 · 执行者: AI
+
+前置：隔离测试栈；已按 `TC-CORE-199` 建好 `Magpie · Claude Sonnet 5.5`。
+脚本 `.e2e/merc133/verify-merc133.mts`（RUN-377）。
+
+| # | 操作 | 预期 |
+| --- | --- | --- |
+| 1 | 再次「添加模型」，同端点同 Key 拉取后只勾 `aigo0-claude/claude-sonnet-5-5` 并提交 | 提示条「跳过 1 个已存在的模型」；不新建通道，`endpoint+model` 条数仍为 1（观察：弹层停留并显示「已验证 0/0 个模型：」，见 §7 轻微瑕疵） |
+| 2 | 同端点同 Key 拉取后勾 `aigo0-claude/claude-sonnet-5-5`（已存在）+ `auto/deepseek-v4.1-flash`（新）并提交 | 跳过 1 条、创建并验证 1 条；提示条同时有「跳过 1 个已存在的模型」「已创建 1 个模型」；弹层关闭；Sonnet 仍只有 1 条、DeepSeek 为 `verified` |
+| 3 | 直接 `POST /v1/channels` 同端点 + 同模型 + 同 Key | 409 `/errors/duplicate-channel`，响应带 `existingChannelId` 指向已有通道；通道数不变 |
+| 4 | 同端点 + 同模型 + 不同 Key 直接 `POST /v1/channels` | 201（同端点同模型不同 Key 的有意并存路径，`TC-CORE-045`/`TC-CORE-076` 依赖）；用完删除该临时通道 |
+
+#### `TC-CORE-202` 探测 token 上限误判修复与真实错误仍失败 — 对应 `REQ-CORE-013`（`API-CORE-022`，v1.67）· 级别: 回归 · 执行者: AI
+
+前置：隔离测试栈；本机 Magpie；本地假上游（`GET /v1/models` 200 返回 3 条，`POST /v1/chat/completions` 按模型分别回 200 空正文 `finish_reason=length` / 404 `model_not_found` / 401）。
+脚本 `.e2e/merc133/verify-merc133.mts`（RUN-377）+ 定向单测 `tests/unit/api/channelModels.test.ts`、`llm.test.ts`、`problems-en.test.ts`。
+
+| # | 操作 | 预期 |
+| --- | --- | --- |
+| 1 | 本机 Magpie 建 `aigo0-claude/claude-sonnet-5-5`、`aigo0-claude/claude-opus-5-5` 并 `POST /v1/runners/channel:<id>/probe` | 两条均 `ok=true`、`status=verified`（本机实测 747～1536 ms）；不再因 `maxTokens: 8` 截断误判 |
+| 2 | 假上游 `trunc-model`：建通道并 probe，读假上游收到的请求体 | `ok=true`；请求体 `max_tokens=64`；HTTP 200 且正文为空、`finish_reason=length` 视为通过 |
+| 3 | 真实错误：Magpie 不存在模型 `aigo0-claude/definitely-missing-9x`；假上游 `missing-model`（404）；假上游 `auth-fail`（401） | 三条 probe 均 `ok=false`，`status=failed`，不放宽 |
+| 4 | 定向单测三文件 | `tests 19 · pass 19 · fail 0`（三驱动截断/真实错误、模型列表解析翻页脱敏、重复判定、中英文错误） |
+
+#### `TC-CORE-203` 编辑已有通道保持单模型、按 channelId 复用已存密钥 — 对应 `REQ-CORE-013`（`API-CORE-056`，v1.67）· 级别: 回归 · 执行者: AI
+
+前置：隔离测试栈；已有 `Magpie · Claude Sonnet 5.5`（已存 Key）；打开 `/p/<项目>?settings=models`。
+脚本 `.e2e/merc133/verify-merc133.mts`（RUN-377）。
+
+| # | 操作 | 预期 |
+| --- | --- | --- |
+| 1 | 点该通道的编辑按钮 | 模型字段仍是单行输入框（值为 `aigo0-claude/claude-sonnet-5-5`），没有多选下拉；可点「拉取模型」 |
+| 2 | 编辑态点「拉取模型」，等返回 | 不报错，仍是单模型输入（无多选下拉）；请求只带 `channelId` 由服务端取库中已存密钥 |
+| 3 | 直接 `POST /v1/channels/models` 只传 `{ kind:"openai", endpoint, channelId }`（不传 API Key） | 200，返回 158 个模型，响应不含明文 Key |
+
 ### CORE · 协作显示与作业完成
 
 v1.32 协作显示与 v1.33 作业完成 chip 的用例都在 `tests/e2e/collab.ts`（`e2e:collab`）。
@@ -4041,7 +4102,6 @@ AI 轮次登记「待人工」——投递进真实会话要在那个终端里�
 
 | 轮次 | 日期 | 被测版本 | 执行者 | 范围 | 结果 |
 | --- | --- | --- | --- | --- | --- |
-| RUN-367 | 2026-11-03 | 同 RUN-366 | AI(Claude Code) | 局部(整套 SURFACES、TC-AGENT-011) + 冒烟级 | 通过 29/33 · 失败 2 · 跳过 2 |
 | RUN-368 | 2026-11-03 | 未提交工作树（RUN-367 之后：窗口不到 48rem 时屏不往上提；脚本：`TC-CORE-175` 第 2 步、`TC-CORE-187` 第 3 步先点进输入框，`TC-CORE-197` 加第 7 步） | AI(Claude Code) | 复测(RUN-367:TC-CORE-175、TC-CORE-187) + 整套 SURFACES | 通过 24/24 |
 | RUN-369 | 2026-11-03 | 未提交工作树（设计文档 v1.64：共享组件按端分开，每个组件只属于一端；同一工作树里有 v1.61～v1.63） | AI(Claude Code) | 局部(TC-CORE-198、TC-EDIT-046) | 通过 2/2 |
 | RUN-370 | 2026-11-03 | 同 RUN-369 | AI(Claude Code) | 全量(15 个套件 + install) | 通过 270/281 · 失败 2 · 跳过 6 · 待人工 2 · 预期失败 1 |
@@ -4051,8 +4111,8 @@ AI 轮次登记「待人工」——投递进真实会话要在那个终端里�
 | RUN-374 | 2026-11-04 | 改动前构建（未提交工作树，设计文档 v1.66 已写、`preview.ts` 未改；`TC-CORE-070` 已改） | AI(Claude Code) | 局部(TC-CORE-070) | 通过 0/1 · 失败 1 |
 | RUN-375 | 2026-11-04 | 未提交工作树（设计文档 v1.66：预览域的 `frame-ancestors` 不再写 `[::1]`） | AI(Claude Code) | 局部(TC-CORE-060、TC-CORE-061、TC-CORE-070) | 通过 2/3 · 失败 1 |
 | RUN-376 | 2026-11-04 | 同 RUN-375 | AI(Claude Code) | 局部(TC-CORE-070) + 冒烟级 | 通过 7/9 · 跳过 2 |
+| RUN-377 | 2026-12-20 | 提交 `d14b7d1`（基于 `54ea790`，未 push；设计文档 v1.67） | AI(测试工程师) | 局部(`TC-CORE-199`～`TC-CORE-203`、定向单测) | 通过 43/43 · 定向单测 19/19 · 未跑全量（待审批） |
 
-RUN-367 证据：v1.63 的局部轮。改到 `REQ-CORE-050` 的全屏视图，按 §5 跑整套 SURFACES 与 `TC-AGENT-011`，加冒烟级。开跑前 web lint 与 tests 类型检查通过，`check-tokens --lint` 只报目标标签条渐隐遮罩那一条登记过的例外。同一构建，l2 隔离栈串行跑，停栈后跑 install。SURFACES 24 条过 22：`TC-CORE-175` 第 2 步点「清空」、`TC-CORE-187` 第 3 步点输入区正中，各等 30 s 超时，两处都在屏后面（输入框停在底边正中、焦点不在里面）。真实用户先点进输入框才点得到，脚本改成先点进输入框。随后按窗口宽度量了输入框停在底边正中时被屏盖住多少：390×844 盖住 91%、输入区一处都点不到；768～1280 宽盖住 70～75%，输入区露出 88～114 px；1440×900 盖住 79%，露出 68 px。各宽度的截图 `docs/test-runs/run-367-fv-w*.png`（本机）。窄窗口这一档因此改成屏不往上提，见 RUN-368。`TC-AGENT-011` 通过（57 个工具、7 类资源）；冒烟级通过，跳过 2 条要真实模型；install 包 1036 KB，冷启动 3526 ms、二次 1009 ms。日志 `.e2e/l2/run-367.log`（本机）。
 
 RUN-368 证据：`apps/web/src/styles.css` 里设备的 `z-index: 21` 收进 `@media (width > 48rem)`：窗口不到 48rem 时屏占满宽度，输入框照旧在上面。前端重新构建，l2 隔离栈。SURFACES 24 条全过：`TC-CORE-175`、`TC-CORE-187` 先点进输入框后通过；`TC-CORE-197` 第 7 步 390×844 下重叠点点到输入框；`TC-CORE-173` 的窄窗口抽屉、`TC-CORE-187` 390 宽的屏目录抽屉照旧。日志 `.e2e/l2/run-368.log`（本机）。
 
@@ -4072,14 +4132,12 @@ RUN-375 证据：改动只在 `apps/api/src/http/preview.ts`：写 `frame-ancest
 
 RUN-376 证据：同一构建，l2 隔离栈。`TC-CORE-070` 单跑通过，控制台 CSP 报错 0 条；冒烟级通过，跳过 2 条要真实模型；停栈后跑 install，包 1041 KB，冷启动 8103 ms、二次 3022 ms。停栈后 3430 / 3431 / 3410 / 3411 都空着。开发实例 :3100 重启后，预览响应头是 `frame-ancestors http://localhost:6688 http://127.0.0.1:6688 http://localhost:3100 http://127.0.0.1:3100`。
 
+RUN-377 证据：v1.67 的局部轮（提交 `d14b7d1`，基于 `54ea790`，未 push）。开跑前定向单测 `unit/api/channelModels.test.ts`、`unit/api/llm.test.ts`、`unit/api/problems-en.test.ts` 19/19 通过。在同一台 Windows 上用隔离栈：PGlite 数据目录 `.e2e/merc133/data`、API `:3420`、预览 `:3421`、`WEB_DIST=apps/web/dist`、`LLM_DRIVER=stub`、`QUILT_SECRETS_KEY` 测试主密钥；无头 Edge（`msedge`，headless）以 1440×900 走查，不碰 `:3100` 开发实例与开发库 `quilt`，起停后 3420/3421 均已释放、3100 未动。无头走查脚本 `.e2e/merc133/verify-merc133.mts`（本机临时脚本，未入库；截图 `.e2e/merc133/shots/`，结果 `.e2e/merc133/results.json`），对 `TC-CORE-199`～`TC-CORE-203` 逐条 43/43 通过：本机 Magpie `POST /v1/channels/models` 返回 200、158 个模型、`no-store`、响应不含 token；弹窗自动拉取后面板列出 158 个复选框，搜索 `claude-sonnet` 过滤到 8 项；勾选 `aigo0-claude/claude-sonnet-5-5` 与 `aigo0-claude/claude-opus-5-5`、统一前缀 `Magpie` 一次创建，逐条 probe 通过（Sonnet 747/776/798 ms、Opus 864/1012/1536 ms，两次运行均 `verified`），两条出现在画布输入框模型下拉且 `/v1/runners` 为 `available=true`；拉取失败（不可达端点）面板 `role=alert` 显示「连不上端点：fetch failed」且不回显 Key，手输模型名仍保存成功（`status=failed`）；全重复提交提示「跳过 1 个已存在的模型」且通道数不变，混选重复+新模型跳过 1、创建 1（DeepSeek 验证通过），直接 `POST /v1/channels` 同端点同模型同 Key 回 `409 /errors/duplicate-channel`（带 `existingChannelId`）、同端点同模型不同 Key 仍 201（现网回归路径不破）；探测修复：Magpie 上 Sonnet/Opus 探测通过，假上游 HTTP 200 `finish_reason=length` 空正文探测通过且请求体 `max_tokens=64`，Magpie 不存在模型（一次 404 不支持、一次 20 s 超时）、假上游 404 模型不存在与 401 鉴权失败均 `ok=false`；编辑态保持单模型输入（无多选下拉），仅传 `channelId` 拉取复用已存密钥返回 158 条；英文界面显示 `Fetch models` / `Display name`。API 失败矩阵：缺端点 400 `path=endpoint`、Magpie 错误路径 502「端点不支持 /models（HTTP 404）」、死端点 502、上游 401 回 502 且上游错误体里的 Key 被替为 `***`。全量 `pnpm test`、`pnpm typecheck`、全量 e2e 按审批红线未运行，待用户同意后补跑。观察：全重复提交后弹层未关闭并停在 `role=alert`「已验证 0/0 个模型：」，已记 §7；探测路径（既有实现）不脱敏上游错误正文，若上游在错误体回显 Key 会进入 probe 结果与 `lastError`，本轮用假上游复现，建议后续与 `listChannelModels` 一样脱敏。
+
 明细（仅登非「通过」项）：
 
 | 轮次 | 用例 | 结果 | 现象 / 证据 | 跟进 |
 | --- | --- | --- | --- | --- |
-| RUN-367 | TC-CORE-175 | 失败 | 第 2 步点「清空」等 30 s 超时：输入框停在底边正中、焦点不在里面，「清空」在屏后面（证据：`.e2e/l2/run-367.log`，本机） | 脚本问题：按 v1.63 先点进输入框；RUN-368 通过 |
-| RUN-367 | TC-CORE-187 | 失败 | 第 3 步点输入区等 30 s 超时：960×800 下输入区正中在屏后面（证据：`.e2e/l2/run-367.log`，本机） | 脚本问题：先点进输入框；RUN-368 通过 |
-| RUN-367 | TC-CORE-005 | 跳过 | `LIVE_LLM=0`，需真实模型 | 基线 |
-| RUN-367 | TC-CORE-012 | 跳过 | `LIVE_LLM=0`，需真实模型 | 基线 |
 | RUN-370 | TC-CORE-005 | 跳过 | `LIVE_LLM=0`，需真实模型 | 基线 |
 | RUN-370 | TC-CORE-006 | 跳过 | 需 `LLM_STUB=503` 重启 worker，由 `core-stub.ts` 单独执行 | 基线 |
 | RUN-370 | TC-CORE-012 | 跳过 | `LIVE_LLM=0`，需真实模型 | 基线 |
@@ -4105,6 +4163,8 @@ RUN-376 证据：同一构建，l2 隔离栈。`TC-CORE-070` 单跑通过，控�
 
 ## 7. 遗留问题
 
+
+- **全重复提交时添加弹层不关闭并显示「已验证 0/0 个模型：」**（RUN-377，`TC-CORE-201` 第 1 步，v1.67）：只勾已存在的模型提交时，前端预判跳过并弹提示条「跳过 1 个已存在的模型」，但没有新通道可建（`created=0`），代码仍走「部分失败留在面板」分支，留下 `role="alert"` 的「已验证 0/0 个模型：」且弹层不关；不产生重复通道、功能结果正确。建议全被跳过时直接关闭弹层并提示已跳过数，或单独给「全部已存在」文案。轻微交互瑕疵，未修。
 - **`TC-CORE-070` 紧跟 `TC-CORE-060`、`TC-CORE-061` 跑时第 3 步屏内跳转不换屏**（RUN-375，改动前同现）：`ONLY=TC-CORE-060,TC-CORE-061,TC-CORE-070` 时 5 次挂 5 次（改后 3 次、改前 2 次），点「Go to /s2」后角标 10 s 内没换成 `/s2`，有一次点击本身等 30 s 超时；单跑与全量顺序（中间隔着别的用例）都通过。没有查到原因，复测时单跑。
 - **聊天回合改屏时模型没带 `jobId`**（RUN-341，`TC-CORE-039` 第 3 步）：改动照常写进屏，修订记为 `agent_ingest`、不记在聊天作业名下，作业的 `revisionIds` 与回执的 `affectedScreenIds` 为空。只跑了这一次，没有重跑；聊天只剩接口入口，没有修。
 - **`TC-PROTO-014` 全量轮里第 2 步链去的线像素不够**（RUN-333）：标记色 17 个、三级文字色 56 个，阈值各 20；平时两种各 41 个。带上前置单跑 2 次与 RUN-334 的 PROTO 整套都是 41 / 41；失败截图上 /s1 与 /s2 之间进出的两条线都画出来了。
