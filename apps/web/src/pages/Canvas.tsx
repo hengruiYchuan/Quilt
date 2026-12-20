@@ -733,13 +733,16 @@ function CanvasPage() {
   const writeProposal = async (choice: ProposalWrite): Promise<boolean> => {
     if (!detail) return false;
     const { brief, ...dsPatch } = choice;
+    // 只采纳 brief（或空补丁）时跳过 design-system PUT——空补丁不该白升 version（MERC-136 复审）
+    const hasDsPatch = Object.keys(dsPatch).length > 0;
     try {
-      await api.designSystem.update(projectId, { ...dsPatch, expectedVersion: detail.designSystem.version });
+      if (hasDsPatch) await api.designSystem.update(projectId, { ...dsPatch, expectedVersion: detail.designSystem.version });
       // design-system 落库成功后再写 brief（项目级独立端点）；brief 失败不回滚 design-system，单独提示
       if (brief !== undefined) {
         try { await api.projects.patch(projectId, { brief: brief.slice(0, 2000) }); }
         catch { toast(t('design.briefSaveFailed'), 'error'); }
       }
+      if (!hasDsPatch && brief === undefined) return true; // 理论上不会走到（confirm 在 nothing 时禁用），兜底
       toast(t('design.updated'));
       await refresh();
       return true;
@@ -748,12 +751,13 @@ function CanvasPage() {
       return false;
     }
   };
-  // 写入之后的收尾：按新约定重生成全部屏（设计系统各端共用，所以是各端的屏），或只改了 token 就确定性回刷。
+  // 写入之后的收尾：提案的「是否回刷所有屏」确认在工作台里先弹（v1.69，MERC-136 复审）——这里只负责
+  // regenerate（约定变更后按新约定重生成全部屏，设计系统各端共用，所以是各端的屏）；token / md 变更的
+  // 确定性回刷由工作台的 ApplyAllDialog 确认后走 onApplyAll，不再在这里自动发起。
   // 重生成按契约上限每 20 屏一个作业、全部发出（v0.78）；某一批被拒（限流等，startJob 已说原因）就停下，说清还剩几屏没发
-  const finishProposal = async (regenerate: boolean, tokensChanged: boolean) => {
+  const finishProposal = async (regenerate: boolean, _tokensChanged: boolean) => {
     setProposal(null);
-    if (!allScreens.length) return;
-    if (!regenerate) { if (tokensChanged) await applyDesignSystem(); return; }
+    if (!regenerate || !allScreens.length) return;
     let sent = 0;
     for (let i = 0; i < allScreens.length; i += MAX_TARGETS) {
       const batch = allScreens.slice(i, i + MAX_TARGETS);

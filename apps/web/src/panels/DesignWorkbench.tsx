@@ -417,7 +417,9 @@ export function DesignWorkbench(p: Props) {
                 screenCount={p.screens.length}
                 onGuardConfirm={(run) => guardDirty('confirm', run)}
                 onWrite={p.onProposalWrite}
-                onFinish={p.onProposalFinish}
+                // finish 路径也要清本地兜底提案：incomingProposal 只由 Canvas 侧清，轮询存的 localProposal 不清会让差异一直挂着（MERC-136 复审）
+                onFinish={async (regenerate, tokensChanged) => { setLocalProposal(null); await p.onProposalFinish(regenerate, tokensChanged); }}
+                onApplyAll={applyAll}
                 onClose={() => { setLocalProposal(null); p.onDismissProposal(); }}
               />
             )}
@@ -597,12 +599,15 @@ type ProposalItem = {
   to: ReactNode;
 };
 
-function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, onGuardConfirm, onWrite, onFinish, onClose }: {
+function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, onGuardConfirm, onWrite, onFinish, onApplyAll, onClose }: {
   proposal: GenerateProposal; ds: DesignSystemDto; briefFrom: string; busyReason: string | false; screenCount: number;
   /** 应用前的脏草稿闸：有未保存手改时先请用户保存/放弃，再执行传入的 confirm（MERC-136 复审） */
   onGuardConfirm: (run: () => void) => void;
   onWrite: (choice: ProposalWrite) => Promise<boolean>;
+  /** 写入后的收尾：regenerate=true 走按约定重生成；false 只关差异（回刷已由 ApplyAllDialog 单独确认） */
   onFinish: (regenerate: boolean, tokensChanged: boolean) => Promise<void>;
+  /** 「回刷所有屏」确认后的执行（apply_design_system 作业），与保存后的回刷同一条路 */
+  onApplyAll: () => Promise<unknown>;
   onClose: () => void;
 }) {
   const tr = useT(panelsMessages);
@@ -664,8 +669,21 @@ function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, o
   const tokensChanged = items.some((i) => i.checkable && on(i.key) && ['seed', 'palette', 'colormode', 'font', 'fontsrc', 'radius'].includes(i.key));
   const nothing = !anyCheckable || items.filter((i) => i.checkable).every((i) => !on(i.key));
 
+  // 采纳子集 → 写库补丁（纯函数组装，勾选即重算；confirm 与「是否回刷」判定共用同一份）
+  const { write: pendingWrite, conventionsTouched } = buildProposalChoice({
+    exists: new Set(items.map((i) => i.key)),
+    on,
+    proposal,
+    existingConventions: existing,
+    mdTo,
+    seedTo, palTo, modeTo, fontTo, fontSrcTo, fontUrlTo, radiusToKey, briefTo,
+  });
+  // 设计系统本体被改动（tokens 或 designMd/conventions；brief 是项目级不算）→ 写入成功后要先问「是否回刷所有屏」
+  const dsTouched = tokensChanged || conventionsTouched;
+
   const confirmRef = useRef<HTMLButtonElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
+  const [askApply, setAskApply] = useState(false);
   const finishing = useRef(false);
   const finish = async (regenerate: boolean) => {
     if (finishing.current) return;
@@ -673,26 +691,28 @@ function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, o
     setPending(regenerate ? 'regenerate' : 'skip');
     try { await onFinish(regenerate, tokensChanged); } finally { setPending(null); }
   };
+  // 写入成功后的去向：generate/revise 改了约定且提案允许重生成 → 第二步问「重生成」；
+  // 其余情况只要动了设计系统且有屏 → 先弹「回刷所有屏？」确认（v1.69，MERC-136 复审：不再自动回刷）；都不沾 → 直接收尾。
+  const afterWrite = async () => {
+    if (proposal.regenerate && conventionsTouched && screenCount > 0) { setStep('regenerate'); return; }
+    if (dsTouched && screenCount > 0) { setAskApply(true); return; }
+    await finish(false);
+  };
   // 单一路径（MERC-136 复审）：采纳子集一次性 PUT（+brief PATCH），不再另写草稿——写库后 refresh→rebase 会把
   // 未动过的草稿格同步成新值。dirty 时先过闸（保存/放弃）再写，杜绝静默覆盖未保存手改。
-  // 组装逻辑抽到 designProposal.buildProposalChoice（纯函数，定向单测覆盖原子组/子集/冲突合并）。
   const confirm = async () => {
     setPending('write');
-    const { write: w, conventionsTouched } = buildProposalChoice({
-      exists: new Set(items.map((i) => i.key)),
-      on,
-      proposal,
-      existingConventions: existing,
-      mdTo,
-      seedTo, palTo, modeTo, fontTo, fontSrcTo, fontUrlTo, radiusToKey, briefTo,
-    });
-    const ok = await onWrite(w);
+    const ok = await onWrite(pendingWrite);
     setPending(null);
     if (!ok) { requestAnimationFrame(() => confirmRef.current?.focus()); return; }
-    // generate 改了约定/设计语言 → 给「重生成所有屏」选项；只动 token → 确定性回刷
-    if (proposal.regenerate && conventionsTouched && screenCount > 0) setStep('regenerate'); else await finish(false);
+    await afterWrite();
   };
   const requestConfirm = () => onGuardConfirm(() => void confirm());
+  // 「仅写入不重生成」同样要过回刷确认：token/md 变了就得问，不能静默 apply（v1.69）
+  const requestWriteOnly = () => { if (dsTouched && screenCount > 0) setAskApply(true); else void finish(false); };
+  // 回刷确认：确认 → apply_design_system 作业 + 收尾关差异；「稍后」= 仅保存设计系统，直接收尾
+  const applyAndClose = async () => { await onApplyAll(); await onFinish(false, false); };
+  const closeWithoutApply = () => { void onFinish(false, false); };
   useEffect(() => { if (step === 'regenerate') skipRef.current?.focus(); }, [step]);
   const batches = Math.ceil(screenCount / 20);
   return (
@@ -734,10 +754,21 @@ function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, o
           <p className="type-label text-text-secondary">{batches > 1 ? tr('proposal.regenerateBodyBatches', { count: screenCount, batches }) : tr('proposal.regenerateBody', { count: screenCount })}</p>
           {busyReason && <p className="mt-1 text-warning" data-testid="ds-proposal-blocked">{tr('proposal.regenerateBlocked', { reason: busyReason })}</p>}
           <div className="mt-2 flex justify-end gap-2">
-            <Button size="sm" ref={skipRef} data-testid="ds-proposal-write-only" pending={pending === 'skip'} disabled={!!pending} onClick={() => void finish(false)}>{tr('proposal.skip')}</Button>
+            <Button size="sm" ref={skipRef} data-testid="ds-proposal-write-only" pending={pending === 'skip'} disabled={!!pending} onClick={requestWriteOnly}>{tr('proposal.skip')}</Button>
             <Button size="sm" variant="primary" data-testid="ds-proposal-regenerate" pending={pending === 'regenerate'} disabled={!!busyReason || !!pending} onClick={() => void finish(true)}>{tr('proposal.regenerate', { count: screenCount })}</Button>
           </div>
         </div>
+      )}
+      {/* 写入成功后、动了设计系统且有屏 → 先问「回刷所有屏？」（v1.69）：确认走 apply_design_system，「稍后」= 仅保存 */}
+      {askApply && (
+        <ApplyAllDialog
+          count={screenCount}
+          blocked={busyReason}
+          returnTo={confirmRef}
+          fallback={skipRef}
+          onConfirm={() => void applyAndClose()}
+          onClose={closeWithoutApply}
+        />
       )}
     </div>
   );
