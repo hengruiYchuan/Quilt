@@ -37,6 +37,7 @@ import { DeleteDialog, MissingDialog, NewComponentDialog, VariantDialog } from '
 import { applySelect, type ElementSelection, type SelectMessage } from '@/canvas/frameMessages';
 import { RevisionPanel } from '@/panels/RevisionPanel';
 import { drafts as designDrafts, sameFields, savedFields } from '@/panels/designDraft';
+import type { ProposalWrite } from '@/panels/DesignWorkbench';
 import type { ElementSel, DirectEdit, InspectorKeys } from '@/panels/InspectorPanel';
 import { AgentJobsPanel } from '@/panels/AgentJobsPanel';
 import { getLocale, tOf, useLocale, useT, type Locale } from '@/i18n';
@@ -725,12 +726,20 @@ function CanvasPage() {
     catch (e) { toast(t('screen.forkFailed', { reason: e instanceof ApiError ? (e.problem as { errors?: { message: string }[] }).errors?.[0]?.message ?? e.problem.title : t('load.unreachable') }), 'error'); }
     finally { setForking(false); }
   };
-  // REQ-EDIT-003：设计系统提案由工作台内的 AI 生成区发起（propose_design_system 作业），SSE 成功后产出送回这里
-  // 提案「确认写入」即落库（v0.78）；返回是否写成——写不成差异预览留着，可以再点一次
-  const writeProposal = async (choice: { conventions: string[]; tokens: DesignProposalDto['tokens'] }): Promise<boolean> => {
+  // REQ-EDIT-003：设计系统提案由工作台内的 AI 生成区发起（propose_design_system 作业 mode="generate"，MERC-135），SSE 成功后产出送回这里
+  // 提案「确认写入」即落库（v0.78）；返回是否写成——写不成差异预览留着，可以再点一次。
+  // generate 模式（MERC-135）除 conventions/tokens 外还可能带 palette/colorMode/fontSource/fontUrl/designMd；
+  // brief 属项目级、走 PATCH /projects，不进 design-system diff（契约）。designMd 与 conventions 二选一（后端已保证不双写）。
+  const writeProposal = async (choice: ProposalWrite): Promise<boolean> => {
     if (!detail) return false;
+    const { brief, ...dsPatch } = choice;
     try {
-      await api.designSystem.update(projectId, { conventions: choice.conventions, ...(choice.tokens ?? {}), expectedVersion: detail.designSystem.version });
+      await api.designSystem.update(projectId, { ...dsPatch, expectedVersion: detail.designSystem.version });
+      // design-system 落库成功后再写 brief（项目级独立端点）；brief 失败不回滚 design-system，单独提示
+      if (brief !== undefined) {
+        try { await api.projects.patch(projectId, { brief: brief.slice(0, 2000) }); }
+        catch { toast(t('design.briefSaveFailed'), 'error'); }
+      }
       toast(t('design.updated'));
       await refresh();
       return true;

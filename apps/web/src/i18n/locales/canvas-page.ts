@@ -100,6 +100,7 @@ export default defineMessages('canvas-page', {
     updated: '设计系统已更新',
     conflict: '设计系统已被更新，请刷新后重试',
     writeFailed: '写入失败',
+    briefSaveFailed: '简介保存失败',
   },
   tools: {
     fit: { label: '适配视图', desc: '缩放画布，把全部屏幕和风格指南卡片一次装进视野' },
@@ -273,6 +274,7 @@ export default defineMessages('canvas-page', {
     updated: 'Design system updated',
     conflict: 'The design system was updated elsewhere; refresh and try again',
     writeFailed: 'Write failed',
+    briefSaveFailed: 'Couldn’t save the brief',
     entry: 'Design system',
     entryHint: 'Design system — open the design workbench ({{key}})',
     unsaved: 'Unsaved changes',

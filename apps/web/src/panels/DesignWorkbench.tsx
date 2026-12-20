@@ -13,7 +13,7 @@ import { PresetsSection } from '@/panels/PresetsSection';
 import { StyleGuideCard } from '@/canvas/StyleGuideCard';
 import { FONTS, SYSTEM_FONTS, FONT_SOURCE_OPTIONS, RADIUS, SWATCH_EDGE } from './designOptions';
 import { SAVE_KEYS, drafts, normalized, rebase, same, sameFields, savedFields, type Fields } from './designDraft';
-import { useT } from '@/i18n';
+import { useT, type TFn } from '@/i18n';
 import panelsMessages from '@/i18n/locales/panels-design';
 import canvasMessages from '@/i18n/locales/canvas-page';
 import commonMessages from '@/i18n/locales/common';
@@ -41,15 +41,105 @@ type Props = {
   startJob: (body: unknown, fallback: string) => Promise<JobLike | null>;
   /** 成功的作业由画布层跟踪；这里需要的只是「发出去了没」与 job.id 用来取产出 */
   modelRunner: unknown;
-  /** 提案产出回调：AI 差异预览确认写入的内容（conventions + tokens）交给画布层写库后收尾（重生成 / 回刷） */
-  onProposalWrite: (choice: { conventions: string[]; tokens: DesignProposalDto['tokens'] }) => Promise<boolean>;
+  /** 提案产出回调：AI 差异预览确认写入的内容交给画布层写库后收尾（重生成 / 回刷）。
+   *  generate 模式（MERC-135 mode="generate"）除 conventions/tokens 外还带 palette/colorMode/fontSource/fontUrl/designMd/brief；
+   *  字段都是可选的——只写被采纳的那几格，不整份覆盖。 */
+  onProposalWrite: (choice: ProposalWrite) => Promise<boolean>;
   /** 提案写入后的收尾（与原 ProposalDialog 同参） */
   onProposalFinish: (regenerate: boolean, tokensChanged: boolean) => Promise<void>;
-  /** 外部送来的提案（SSE propose_design_system 成功 → setProposal）——工作台开着时直接显示差异 */
+  /** 外部送来的提案（SSE propose_design_system 成功 → setProposal）——工作台开着时直接显示差异。
+   *  兼容 revise（tokens{} 嵌套）与 generate（MERC-135 mode="generate" 顶层字段）两种形状，入口统一过 normalizeProposal。 */
   incomingProposal: DesignProposalDto | null;
   onDismissProposal: () => void;
 };
 type JobLike = { id: string };
+
+// ---- MERC-135 generate 模式契约（mode="generate"）----
+// 后端把整套设计系统草案平铺在 output.proposal 顶层（revise 模式仍是 tokens{} 嵌套）。
+// 这里不动 packages/core 的 DesignProposalDto（那是后端子单的地盘），用一个本地扩展类型 + 归一化适配器：
+// generate 形状的字段顶层出现即按 generate 处理，revise 形状原样兼容。
+type GenerateProposal = {
+  summary: string;
+  regenerate: boolean;
+  conventions: string[];
+  /** 完整 DESIGN.md（含 ## 约定 节）；与 conventions 二选一应用，服务端已保证不双写 */
+  designMd?: string;
+  brief?: string;
+  seedColor?: string;
+  palette?: Palette | null;
+  colorMode?: ColorMode;
+  fontFamily?: string;
+  fontSource?: FontSource;
+  /** 与 fontSource:'url' 原子绑定（后端契约：url 必须带合法 https fontUrl，拿不到就整组不出） */
+  fontUrl?: string | null;
+  radiusScale?: 'sharp' | 'default' | 'round';
+  /** 仅建议展示、不落库（契约：sampleScreen 只进预览，不写 design-system） */
+  sampleScreen?: { name?: string; route?: string; purpose?: string };
+};
+/** 采纳后交给画布层写库的补丁：design-system 字段 + brief（走 PATCH /projects，不进 design-system diff） */
+export type ProposalWrite = {
+  conventions?: string[];
+  designMd?: string;
+  seedColor?: string;
+  palette?: Palette | null;
+  colorMode?: ColorMode;
+  fontFamily?: string;
+  fontSource?: FontSource;
+  fontUrl?: string | null;
+  radiusScale?: 'sharp' | 'default' | 'round';
+  brief?: string;
+};
+
+const isHex6 = (s: unknown): s is string => typeof s === 'string' && /^#[0-9A-Fa-f]{6}$/.test(s);
+const isPalette = (v: unknown): v is Palette => {
+  if (!v || typeof v !== 'object') return false;
+  const p = v as Record<string, unknown>;
+  return !!p.light && typeof p.light === 'object';
+};
+/** 归一化提案：generate 模式字段在顶层，revise 模式在 tokens{}。返回统一视图，未知/脏字段丢弃。 */
+function normalizeProposal(raw: DesignProposalDto | null | undefined): GenerateProposal | null {
+  if (!raw) return null;
+  const r = raw as DesignProposalDto & Record<string, unknown>;
+  const tok = (raw.tokens ?? {}) as Record<string, unknown>;
+  // generate 判据：顶层出现 palette / colorMode / designMd / brief / sampleScreen 任一（revise 永远不会有）
+  const isGenerate = 'palette' in r || 'colorMode' in r || 'designMd' in r || 'brief' in r || 'sampleScreen' in r
+    || 'seedColor' in r || 'fontFamily' in r || 'fontSource' in r || 'fontUrl' in r || 'radiusScale' in r;
+  if (!isGenerate) {
+    // revise 形状：tokens{} + conventions
+    return {
+      summary: raw.summary ?? '', regenerate: !!raw.regenerate, conventions: raw.conventions ?? [],
+      seedColor: tok.seedColor as string | undefined,
+      fontFamily: tok.fontFamily as string | undefined,
+      radiusScale: tok.radiusScale as GenerateProposal['radiusScale'],
+    };
+  }
+  const out: GenerateProposal = {
+    summary: typeof r.summary === 'string' ? r.summary : '',
+    regenerate: !!r.regenerate,
+    conventions: Array.isArray(r.conventions) ? r.conventions.filter((c): c is string => typeof c === 'string') : [],
+  };
+  if (typeof r.designMd === 'string' && r.designMd) out.designMd = r.designMd;
+  if (typeof r.brief === 'string' && r.brief.trim()) out.brief = r.brief.trim().slice(0, 2000);
+  if (isHex6(r.seedColor)) out.seedColor = r.seedColor.toUpperCase();
+  if (isPalette(r.palette)) out.palette = r.palette;
+  if (r.colorMode === 'light' || r.colorMode === 'dark') {
+    // 服务端契约：colorMode=dark 必须配 palette.dark；没有 dark 色板回落 light
+    out.colorMode = r.colorMode === 'dark' && !(out.palette as Palette | undefined)?.dark ? 'light' : r.colorMode;
+  }
+  if (typeof r.fontFamily === 'string' && r.fontFamily.trim()) out.fontFamily = r.fontFamily.trim();
+  // fontSource/fontUrl 原子组：url 必须有合法 https fontUrl，否则整组不出（与后端 sanitize 同口径）
+  if (r.fontSource === 'google' || r.fontSource === 'system' || r.fontSource === 'url') {
+    if (r.fontSource === 'url') {
+      const u = typeof r.fontUrl === 'string' ? r.fontUrl.trim() : '';
+      if (/^https:\/\/[^\s"'<>]+$/.test(u)) { out.fontSource = 'url'; out.fontUrl = u; }
+      // 拿不到合法 url：fontSource/fontUrl 整组丢弃（不产出必 400 的 url+null）
+    } else { out.fontSource = r.fontSource; out.fontUrl = null; }
+  }
+  if (r.radiusScale === 'sharp' || r.radiusScale === 'default' || r.radiusScale === 'round') out.radiusScale = r.radiusScale;
+  const ss = r.sampleScreen as Record<string, unknown> | undefined;
+  if (ss && typeof ss === 'object') out.sampleScreen = { name: ss.name as string | undefined, route: ss.route as string | undefined, purpose: ss.purpose as string | undefined };
+  return out;
+}
 
 // 工作台左栏分组（DESIGN.md §画布「设计系统工作台」）：品牌 / 颜色 / 字体 / 圆角 / 约定 / 预设 / 高级
 type GroupId = 'brand' | 'colors' | 'font' | 'radius' | 'conventions' | 'presets' | 'advanced';
@@ -150,18 +240,21 @@ export function DesignWorkbench(p: Props) {
   const conventions = parseConventions(p.ds.designMd);
   const exemplar = p.screens.find((s) => s.id === p.project.exemplarScreenId) ?? null;
 
-  // ---- AI 生成区（v1.67）：propose_design_system 作业；产出经 SSE 回来（incomingProposal）或本地 job.output 兜底 ----
+  // ---- AI 生成区（v1.67）：propose_design_system 作业（mode="generate"，MERC-135）；产出经 SSE 回来（incomingProposal）或本地 job.output 兜底 ----
   const [genInstruction, setGenInstruction] = useState('');
   const [genBusy, setGenBusy] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [localProposal, setLocalProposal] = useState<DesignProposalDto | null>(null);
-  const proposal = p.incomingProposal ?? localProposal;
+  // 统一归一化：revise 与 generate 两种形状都进 GenerateProposal 视图
+  const proposal = useMemo(() => normalizeProposal(p.incomingProposal ?? localProposal), [p.incomingProposal, localProposal]);
 
   const runGenerate = async () => {
     const text = genInstruction.trim() || p.project.name || brief.trim();
     setGenBusy(true); setGenError(null);
     const job = await p.startJob(
-      { kind: 'propose_design_system', input: { instruction: text, runner: p.modelRunner } },
+      // mode="generate"：MERC-135 契约——产出整套设计系统草案（brief/seedColor/palette/colorMode/font*/radiusScale/conventions/designMd/sampleScreen）。
+      // 共享 jobInputSchemas 由后端子单扩展；在其合入前多余字段会被 zod 剥掉、退化为 revise 语义，前端两种形状都能渲染。
+      { kind: 'propose_design_system', input: { instruction: text, runner: p.modelRunner, mode: 'generate' } },
       tcw('design.proposeFailed'),
     );
     setGenBusy(false);
@@ -348,6 +441,7 @@ export function DesignWorkbench(p: Props) {
               <WorkbenchProposal
                 proposal={proposal}
                 ds={p.ds}
+                briefFrom={saved.brief}
                 busyReason={p.busyReason}
                 screenCount={p.screens.length}
                 onWrite={p.onProposalWrite}
@@ -372,29 +466,63 @@ export function DesignWorkbench(p: Props) {
   );
 
   // AI 提案逐项落草稿：与已保存值冲突的项默认舍弃（标出冲突），不静默覆盖用户未保存的手改。
+  // generate 模式（MERC-135）覆盖整套字段：brief/seedColor/palette+colorMode/font 三件组/radiusScale/designMd；
+  // fontSource:'url' 与 fontUrl 原子绑定（契约），palette.colorMode=dark 无 dark 色板回落 light。
   // 返回是否全部采纳；采纳项写进 form（仍是草稿，走同一条保存路径）。
-  function applyProposalToDraft(proposal: DesignProposalDto, accepted: { conventions?: boolean; tokens?: Record<string, boolean> }): boolean {
-    const prop = proposal.tokens ?? {};
+  function applyProposalToDraft(proposal: GenerateProposal, accepted: Record<string, boolean>): boolean {
     const next: Partial<Fields> = {};
     const conflicts: string[] = [];
-    // token 三项：seed/font/radius。草稿里该格已被手改且与 AI 值不同 → 冲突，默认舍弃
     const draftNorm = normalized(formRef.current);
     const savedNorm = normalized(baseRef.current);
-    if (prop.seedColor && accepted.tokens?.seed !== false) {
-      const ai = prop.seedColor.toUpperCase();
-      if (draftNorm.seed !== savedNorm.seed && draftNorm.seed !== ai) conflicts.push('seed');
-      else next.seed = ai;
+    // 冲突判定：草稿该格已被手改（≠已保存）且 ≠ AI 值 → 冲突，默认舍弃；否则采纳 AI 值
+    const take = <K extends keyof Fields>(key: K, ai: Fields[K]): boolean => {
+      if (accepted[key as string] === false) return false;
+      const d = draftNorm[key], s = savedNorm[key];
+      if (!same(d, s) && !same(d, ai)) { conflicts.push(key); return false; }
+      next[key] = ai; return true;
+    };
+    // brief 不进 design-system 草稿：它走 PATCH /projects，在 confirm 时由 onWrite 直接写（见 writeProposal），
+    // 落库后 refresh → rebase 会把 form.brief 同步成新值；用户自己未保存的 brief 编辑不被覆盖。
+    if (proposal.seedColor) take('seed', proposal.seedColor);
+    if (proposal.fontFamily) take('font', proposal.fontFamily);
+    if (proposal.radiusScale) take('radius', proposal.radiusScale);
+    // 字体来源三件组原子：fontSource + fontUrl 一起进（url 必须配 fontUrl，normalize 已保证）
+    if (proposal.fontSource && accepted.fontsrc !== false) {
+      const aiSource = proposal.fontSource, aiUrl = proposal.fontUrl ?? '';
+      const dSrc = draftNorm.fontSource, sSrc = savedNorm.fontSource;
+      const dUrl = draftNorm.fontUrl, sUrl = savedNorm.fontUrl;
+      const srcConflict = !same(dSrc, sSrc) && dSrc !== aiSource;
+      const urlConflict = aiSource === 'url' && !same(dUrl, sUrl) && dUrl !== aiUrl;
+      if (srcConflict || urlConflict) conflicts.push('fontsrc');
+      else { next.fontSource = aiSource; next.fontUrl = aiSource === 'url' ? aiUrl : ''; }
     }
-    if (prop.fontFamily && accepted.tokens?.font !== false) {
-      if (draftNorm.font !== savedNorm.font && draftNorm.font !== prop.fontFamily) conflicts.push('font');
-      else next.font = prop.fontFamily;
+    // 色板 + colorMode 原子（colorMode=dark 必须有 palette.dark，normalize 已回落）
+    if (proposal.palette && accepted.palette !== false) {
+      const aiPal = proposal.palette, aiMode = proposal.colorMode ?? 'light';
+      const dPal = draftNorm.palette, sPal = savedNorm.palette;
+      const dMode = draftNorm.colorMode, sMode = savedNorm.colorMode;
+      const palConflict = !same(dPal, sPal) && !same(dPal, aiPal);
+      const modeConflict = !same(dMode, sMode) && dMode !== aiMode;
+      if (palConflict || modeConflict) conflicts.push('palette');
+      else { next.palette = aiPal; next.colorMode = aiMode; }
+    } else if (proposal.colorMode && accepted.colormode !== false) {
+      // 只给了 colorMode 没给 palette：单独采纳色彩模式（要求当前/新 palette 有 dark）
+      const aiMode = proposal.colorMode;
+      const cur = next.palette ?? draftNorm.palette;
+      if (aiMode === 'dark' && !cur?.dark) { /* 无 dark 色板，不采纳 */ }
+      else {
+        const dMode = draftNorm.colorMode, sMode = savedNorm.colorMode;
+        if (!same(dMode, sMode) && dMode !== aiMode) conflicts.push('colormode');
+        else next.colorMode = aiMode;
+      }
     }
-    if (prop.radiusScale && accepted.tokens?.radius !== false) {
-      if (draftNorm.radius !== savedNorm.radius && draftNorm.radius !== prop.radiusScale) conflicts.push('radius');
-      else next.radius = prop.radiusScale;
-    }
-    // 约定：proposal.conventions 是完整清单（服务端已合并），采纳则替换 DESIGN.md 的约定节
-    if (accepted.conventions !== false && proposal.conventions.length) {
+    // DESIGN.md 整份替换：草稿 md 被手改过 → 冲突默认舍弃（保住用户未保存的 md 编辑）
+    if (proposal.designMd && accepted.md !== false) {
+      const dMd = draftNorm.md, sMd = savedNorm.md;
+      if (!same(dMd, sMd) && dMd !== proposal.designMd) conflicts.push('md');
+      else next.md = proposal.designMd;
+    } else if (!proposal.designMd && accepted.conventions !== false && proposal.conventions.length) {
+      // revise 形状 / generate 未给 designMd：约定清单走 withConventions 并进现有 md
       next.md = withConventions(formRef.current.md, proposal.conventions);
     }
     if (Object.keys(next).length) setForm((f) => ({ ...f, ...next }));
@@ -539,37 +667,90 @@ function MdGroup({ md, set }: { md: string; set: (p: Partial<Fields>) => void })
 }
 
 // ---- 差异预览（沿用 ProposalDialog 的两步形态与全部 testid，扩展为逐项采纳）----
-// MERC-135 可能扩展 proposal 字段（palette / designMd diff）；这里按 DesignProposalDto 现有契约做 typed adapter，
-// 未知字段忽略——后端落地后只需在 normalizeProposal 里补映射。
+// MERC-135 mode="generate" 产出整套设计系统草案（brief/seedColor/palette/colorMode/font 三件组/radiusScale/designMd/sampleScreen），
+// revise 仍是 tokens{}+conventions。normalizeProposal 已把两种形状归一成 GenerateProposal；这里按「项」逐项采纳/舍弃。
+// 字段间原子绑定：fontSource+fontUrl 一组、palette+colorMode 一组、designMd 与其内约定节一体；sampleScreen 只展示不写库。
 
-function WorkbenchProposal({ proposal, ds, busyReason, screenCount, onWrite, onFinish, onClose, onApplyToDraft }: {
-  proposal: DesignProposalDto; ds: DesignSystemDto; busyReason: string | false; screenCount: number;
-  onWrite: (choice: { conventions: string[]; tokens: DesignProposalDto['tokens'] }) => Promise<boolean>;
+type ProposalItem = {
+  /** 采纳状态的键（与 applyProposalToDraft 的 accepted 对齐） */
+  key: string;
+  /** i18n 键：tr(`wb.proposal.item.${key}`) 的字面量联合，保证 tr() 类型安全 */
+  labelKey: `wb.proposal.item.${'brief' | 'seed' | 'palette' | 'colormode' | 'font' | 'fontsrc' | 'radius' | 'md' | 'conventions' | 'sampleScreen'}`;
+  /** false = 仅展示不可勾选（sampleScreen） */
+  checkable: boolean;
+  from: ReactNode;
+  to: ReactNode;
+};
+
+function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, onWrite, onFinish, onClose, onApplyToDraft }: {
+  proposal: GenerateProposal; ds: DesignSystemDto; briefFrom: string; busyReason: string | false; screenCount: number;
+  onWrite: (choice: ProposalWrite) => Promise<boolean>;
   onFinish: (regenerate: boolean, tokensChanged: boolean) => Promise<void>;
   onClose: () => void;
-  onApplyToDraft: (p: DesignProposalDto, accepted: { conventions?: boolean; tokens?: Record<string, boolean> }) => boolean;
+  onApplyToDraft: (p: GenerateProposal, accepted: Record<string, boolean>) => boolean;
 }) {
   const tr = useT(panelsMessages);
   const tc = useT(commonMessages);
   const tokens = ds.tokens as Tokens;
   const existing = parseConventions(ds.designMd);
-  // 逐项采纳状态：约定一整块 + token 三格各自独立（v1.67 扩展：每项可单独采纳/舍弃）
-  const [keepConventions, setKeepConventions] = useState(true);
-  const [keepTokens, setKeepTokens] = useState<Record<string, boolean>>({});
+  const [keep, setKeep] = useState<Record<string, boolean>>({});
   const [step, setStep] = useState<'preview' | 'regenerate'>('preview');
   const [pending, setPending] = useState<'write' | 'skip' | 'regenerate' | null>(null);
-  const t = proposal.tokens ?? {};
-  const tokenRows: { key: 'seed' | 'font' | 'radius'; from: string; to: string }[] = [];
-  if (t.seedColor) tokenRows.push({ key: 'seed', from: ds.seedColor, to: t.seedColor });
-  if (t.fontFamily) tokenRows.push({ key: 'font', from: tokens.typography.fontFamily, to: t.fontFamily });
-  if (t.radiusScale) {
-    const to = RADIUS.find((r) => r.key === t.radiusScale);
-    tokenRows.push({ key: 'radius', from: tr(`options.radius.${RADIUS.find((r) => r.md === tokens.radius.md)?.key ?? 'default'}`), to: to ? tr(`options.radius.${to.key}`) : t.radiusScale });
-  }
-  const acceptedTokens = Object.fromEntries(tokenRows.filter((r) => keepTokens[r.key] !== false).map((r) => [r.key, true]));
-  const conventionsChanged = keepConventions && JSON.stringify(proposal.conventions) !== JSON.stringify(existing);
-  const tokensChanged = tokenRows.some((r) => keepTokens[r.key] !== false);
-  const nothing = !conventionsChanged && !tokensChanged;
+  const on = (k: string) => keep[k] !== false;
+  const toggle = (k: string) => setKeep((s) => ({ ...s, [k]: !(s[k] !== false) }));
+
+  // ---- 从/to 渲染 ----
+  const seedFrom = ds.seedColor, seedTo = proposal.seedColor;
+  const fontFrom = tokens.typography.fontFamily, fontTo = proposal.fontFamily;
+  const radiusFromKey = RADIUS.find((r) => r.md === tokens.radius.md)?.key ?? 'default';
+  const radiusToKey = proposal.radiusScale;
+  const fontSrcFrom = tokens.typography.fontSource ?? 'google';
+  const fontSrcTo = proposal.fontSource;
+  const fontUrlTo = proposal.fontUrl ?? '';
+  const palFrom = ds.palette, palTo = proposal.palette ?? null;
+  const modeFrom = ds.colorMode, modeTo = proposal.colorMode;
+  const mdTo = proposal.designMd;
+  const briefTo = proposal.brief;
+  const newConventions = proposal.conventions.filter((c) => !existing.includes(c));
+
+  // ---- 逐项列表（顺序即展示顺序；checkable=false 的只展示）----
+  const items: ProposalItem[] = [];
+  if (briefTo) items.push({ key: 'brief', labelKey: 'wb.proposal.item.brief', checkable: true, from: <span className="whitespace-pre-wrap text-text-secondary [overflow-wrap:anywhere]">{briefFrom || '—'}</span>, to: <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{briefTo}</span> });
+  if (seedTo) items.push({ key: 'seed', labelKey: 'wb.proposal.item.seed', checkable: true,
+    from: <span className="flex items-center gap-1.5"><span className={`inline-block size-4 rounded-sm ${SWATCH_EDGE}`} style={{ background: seedFrom }} />{seedFrom}</span>,
+    to: <span className="flex items-center gap-1.5"><span className={`inline-block size-4 rounded-sm ${SWATCH_EDGE}`} style={{ background: seedTo }} />{seedTo}</span> });
+  if (palTo) items.push({ key: 'palette', labelKey: 'wb.proposal.item.palette', checkable: true,
+    from: <PaletteSwatches palette={palFrom} mode={modeFrom} />,
+    to: <PaletteSwatches palette={palTo} mode={modeTo ?? modeFrom} /> });
+  else if (modeTo && modeTo !== modeFrom) items.push({ key: 'colormode', labelKey: 'wb.proposal.item.colormode', checkable: true,
+    from: tr(`palette.${modeFrom}`), to: tr(`palette.${modeTo}`) });
+  if (fontTo) items.push({ key: 'font', labelKey: 'wb.proposal.item.font', checkable: true, from: fontFrom, to: fontTo });
+  if (fontSrcTo) items.push({ key: 'fontsrc', labelKey: 'wb.proposal.item.fontsrc', checkable: true,
+    from: <>{tr(`options.fontSource.${fontSrcFrom}.label`)}{fontSrcFrom === 'url' && tokens.typography.fontUrl ? <span className="text-text-secondary"> · {tokens.typography.fontUrl}</span> : null}</>,
+    to: <>{tr(`options.fontSource.${fontSrcTo}.label`)}{fontSrcTo === 'url' && fontUrlTo ? <span className="text-text-secondary"> · {fontUrlTo}</span> : null}</> });
+  if (radiusToKey) items.push({ key: 'radius', labelKey: 'wb.proposal.item.radius', checkable: true,
+    from: tr(`options.radius.${radiusFromKey}`), to: tr(`options.radius.${radiusToKey}`) });
+  // DESIGN.md / 约定：generate 给整份 md（含约定节）；revise 只给约定清单
+  if (mdTo) items.push({ key: 'md', labelKey: 'wb.proposal.item.md', checkable: true,
+    from: <span className="text-text-secondary">{tr('wb.proposal.mdCurrent', { count: existing.length })}</span>,
+    to: <span>{tr('wb.proposal.mdNew', { count: parseConventions(mdTo).length })}{newConventions.length ? ` · ${tr('wb.proposal.isNewCount', { count: newConventions.length })}` : ''}</span> });
+  else if (proposal.conventions.length || existing.length) items.push({ key: 'conventions', labelKey: 'wb.proposal.item.conventions', checkable: true,
+    from: <span className="text-text-secondary">{existing.length ? existing.join(tr('proposal.listSeparator')) : tr('proposal.none')}</span>,
+    to: <ConventionsDiff existing={existing} next={proposal.conventions} tr={tr} /> });
+  // 样板屏：仅建议展示，不写库（契约）
+  if (proposal.sampleScreen && (proposal.sampleScreen.name || proposal.sampleScreen.route)) items.push({ key: 'sampleScreen', labelKey: 'wb.proposal.item.sampleScreen', checkable: false,
+    from: <span className="text-text-secondary">—</span>,
+    to: <span>{proposal.sampleScreen.name ?? ''}{proposal.sampleScreen.route ? <span className="text-text-secondary"> · {proposal.sampleScreen.route}</span> : null}{proposal.sampleScreen.purpose ? <span className="text-text-secondary"> — {proposal.sampleScreen.purpose}</span> : null}</span> });
+
+  // 项是否存在：on() 默认 true，必须先确认这一项真的出现在 diff 里，避免给不存在的项写库（如空 conventions 被当采纳清空）
+  const has = (k: string) => items.some((i) => i.key === k);
+  const anyCheckable = items.some((i) => i.checkable);
+  // acceptedMap 必须给每个可勾选项一个显式 true/false：applyProposalToDraft 用 `=== false` 判舍弃，
+  // 缺项（undefined）会被当成采纳——未勾选的项绝不能漏进草稿。
+  const acceptedMap = Object.fromEntries(items.filter((i) => i.checkable).map((i) => [i.key, on(i.key)]));
+  const tokensChanged = items.some((i) => i.checkable && on(i.key) && ['seed', 'palette', 'colormode', 'font', 'fontsrc', 'radius'].includes(i.key));
+  const nothing = !anyCheckable || items.filter((i) => i.checkable).every((i) => !on(i.key));
+
   const confirmRef = useRef<HTMLButtonElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
   const finishing = useRef(false);
@@ -581,71 +762,55 @@ function WorkbenchProposal({ proposal, ds, busyReason, screenCount, onWrite, onF
   };
   const confirm = async () => {
     setPending('write');
-    // 先落草稿（不静默覆盖冲突项），再走原有「写入设计系统」路径——与未保存手改共存，保存时才真正落库
-    onApplyToDraft(proposal, { conventions: keepConventions, tokens: acceptedTokens });
-    const choiceConventions = keepConventions ? proposal.conventions : existing;
-    const choiceTokens = tokensChanged ? {
-      ...(t.seedColor && acceptedTokens.seed ? { seedColor: t.seedColor } : {}),
-      ...(t.fontFamily && acceptedTokens.font ? { fontFamily: t.fontFamily } : {}),
-      ...(t.radiusScale && acceptedTokens.radius ? { radiusScale: t.radiusScale } : {}),
-    } : undefined;
-    const ok = await onWrite({ conventions: choiceConventions, tokens: choiceTokens as DesignProposalDto['tokens'] });
+    // 先落草稿（冲突项由 applyProposalToDraft 内部默认舍弃），再组装被采纳字段走写库
+    onApplyToDraft(proposal, acceptedMap);
+    const w: ProposalWrite = {};
+    if (has('conventions') && on('conventions') && !mdTo) w.conventions = proposal.conventions;
+    if (has('md') && on('md') && mdTo) w.designMd = mdTo;
+    if (has('seed') && on('seed') && seedTo) w.seedColor = seedTo;
+    if (has('palette') && on('palette') && palTo) { w.palette = palTo; if (modeTo) w.colorMode = modeTo; }
+    else if (has('colormode') && on('colormode') && modeTo) w.colorMode = modeTo;
+    if (has('font') && on('font') && fontTo) w.fontFamily = fontTo;
+    if (has('fontsrc') && on('fontsrc') && fontSrcTo) { w.fontSource = fontSrcTo; w.fontUrl = fontSrcTo === 'url' ? fontUrlTo : null; }
+    if (has('radius') && on('radius') && radiusToKey) w.radiusScale = radiusToKey;
+    if (has('brief') && on('brief') && briefTo) w.brief = briefTo;
+    const ok = await onWrite(w);
     setPending(null);
     if (!ok) { requestAnimationFrame(() => confirmRef.current?.focus()); return; }
-    if (proposal.regenerate && conventionsChanged && screenCount > 0) setStep('regenerate'); else await finish(false);
+    // generate 改了约定/设计语言 → 给「重生成所有屏」选项；只动 token → 确定性回刷
+    const conventionsTouched = (has('md') && on('md') && !!mdTo) || (has('conventions') && on('conventions') && !mdTo && JSON.stringify(proposal.conventions) !== JSON.stringify(existing));
+    if (proposal.regenerate && conventionsTouched && screenCount > 0) setStep('regenerate'); else await finish(false);
   };
   useEffect(() => { if (step === 'regenerate') skipRef.current?.focus(); }, [step]);
-  const dismiss = step === 'regenerate' ? () => { void finish(false); } : onClose;
   const batches = Math.ceil(screenCount / 20);
   return (
     <div className="shrink-0 border-t border-border-subtle" data-testid="ds-proposal">
       {step === 'preview' ? (
-        <div className="max-h-72 space-y-3 overflow-y-auto p-3">
+        <div className="max-h-80 space-y-2 overflow-y-auto p-3">
           {proposal.summary && <p className="type-label text-text-secondary">{proposal.summary}</p>}
-          {/* 约定块：整体采纳/舍弃 */}
-          <div>
-            <label className="mb-1 flex items-center gap-2 type-label font-semibold text-text-secondary">
-              <input type="checkbox" checked={keepConventions} onChange={(e) => setKeepConventions(e.target.checked)} className="size-3.5 accent-(--semantic-color-action-link)" />
-              {tr('proposal.conventions')}
-            </label>
-            {proposal.conventions.length === 0 ? <p className="type-label text-text-secondary">{tr('proposal.none')}</p> : (
-              <ul className="mt-1 flex flex-col gap-1">
-                {proposal.conventions.map((c, i) => {
-                  const isNew = !existing.includes(c);
-                  return (
-                    <li key={i} className="flex items-start gap-2 type-label">
-                      <span className="min-w-0 flex-1 leading-(--semantic-typography-body-line-height) [overflow-wrap:anywhere]">{c}{isNew && <span className="tint-link ml-1 rounded-sm px-1.5 type-caption">{tr('proposal.isNew')}</span>}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {existing.filter((c) => !proposal.conventions.includes(c)).length > 0 && (
-              <p className="mt-1 type-caption text-text-secondary">{tr('proposal.removing', { list: existing.filter((c) => !proposal.conventions.includes(c)).join(tr('proposal.listSeparator')) })}</p>
-            )}
-          </div>
-          {/* token 逐项：每项独立采纳/舍弃 */}
-          {tokenRows.length > 0 && (
-            <div>
-              <div className="mb-1 type-label font-semibold text-text-secondary">{tr('proposal.tokens')}</div>
-              <ul className="grid grid-cols-[minmax(3rem,max-content)_1fr_auto] items-center gap-x-2 gap-y-1 type-label">
-                {tokenRows.map((r) => {
-                  const on = keepTokens[r.key] !== false;
-                  return (
-                    <li key={r.key} className="col-span-3 grid grid-cols-subgrid items-center">
-                      <label className="flex items-center gap-1.5 text-text-secondary">
-                        <input type="checkbox" checked={on} onChange={(e) => setKeepTokens((k) => ({ ...k, [r.key]: e.target.checked }))} className="size-3.5 accent-(--semantic-color-action-link)" />
-                        {tr(`proposal.token.${r.key}`)}
-                      </label>
-                      <span className="flex items-center gap-2">
-                        {r.key === 'seed' ? <><span className={`inline-block size-4 rounded-sm ${SWATCH_EDGE}`} style={{ background: r.from }} /><span>{r.from}</span><span className="text-text-secondary">→</span><span className={`inline-block size-4 rounded-sm ${SWATCH_EDGE}`} style={{ background: r.to }} /><span>{r.to}</span></> : <><span>{r.from}</span><span className="text-text-secondary">→</span><span>{r.to}</span></>}
-                      </span>
-                      <span className={cn('type-caption', on ? 'text-(--semantic-color-action-link)' : 'text-text-secondary')}>{on ? tr('wb.proposal.accept') : tr('wb.proposal.discard')}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+          {items.length === 0 ? <p className="type-label text-text-secondary">{tr('proposal.none')}</p> : (
+            <ul className="flex flex-col gap-1.5">
+              {items.map((it) => {
+                const checked = it.checkable && on(it.key);
+                return (
+                  <li key={it.key} className="grid grid-cols-[auto_minmax(4rem,max-content)_1fr_auto] items-start gap-x-2 type-label" data-testid={`ds-proposal-item-${it.key}`}>
+                    <span className="pt-0.5">
+                      {it.checkable
+                        ? <input type="checkbox" checked={checked} onChange={() => toggle(it.key)} aria-label={tr(it.labelKey)} className="size-3.5 accent-(--semantic-color-action-link)" />
+                        : <span className="inline-block size-3.5" aria-hidden="true" />}
+                    </span>
+                    <span className="pt-0.5 text-text-secondary">{tr(it.labelKey)}</span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate text-text-secondary line-through decoration-text-secondary/40">{it.from}</span>
+                      <span className={cn('min-w-0 [overflow-wrap:anywhere]', it.checkable ? (checked ? 'text-text-primary' : 'text-text-secondary') : 'text-text-secondary')}>{it.to}</span>
+                    </span>
+                    <span className={cn('pt-0.5 type-caption', checked ? 'text-(--semantic-color-action-link)' : 'text-text-secondary')}>
+                      {it.checkable ? (checked ? tr('wb.proposal.accept') : tr('wb.proposal.discard')) : tr('wb.proposal.suggestOnly')}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
           <div className="flex justify-end gap-2 border-t border-border-subtle pt-2">
             <Button size="sm" onClick={onClose}>{tc('cancel')}</Button>
@@ -663,6 +828,42 @@ function WorkbenchProposal({ proposal, ds, busyReason, screenCount, onWrite, onF
         </div>
       )}
     </div>
+  );
+}
+
+// 色板 from/to 的紧凑展示：亮/暗两档各一行关键色块（primary/背景/前景）
+function PaletteSwatches({ palette, mode }: { palette: Palette | null; mode: ColorMode }) {
+  const tr = useT(panelsMessages);
+  if (!palette) return <span className="text-text-secondary">—</span>;
+  const keys = ['primary', 'background', 'onBackground', 'surface', 'onSurface'] as const;
+  const row = (m: ColorMode) => {
+    const map = palette[m];
+    if (!map) return null;
+    return (
+      <span key={m} className="flex items-center gap-1">
+        <span className="text-text-secondary">{tr(`palette.${m}`)}</span>
+        {keys.filter((k) => map[k]).map((k) => (
+          <span key={k} title={`${k} ${map[k]}`} className={`inline-block size-3.5 rounded-sm ${SWATCH_EDGE}`} style={{ background: map[k] }} />
+        ))}
+      </span>
+    );
+  };
+  return <span className="flex flex-col gap-0.5">{(['light', 'dark'] as const).map(row)}</span>;
+}
+
+// 约定清单 diff：新增标「新」，将被移除的单独提示（沿用原 ProposalDialog 的 isNew/removing 语义）
+function ConventionsDiff({ existing, next, tr }: { existing: string[]; next: string[]; tr: TFn<typeof panelsMessages> }) {
+  const added = next.filter((c) => !existing.includes(c));
+  const removed = existing.filter((c) => !next.includes(c));
+  return (
+    <span className="flex flex-col gap-0.5">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {next.length === 0 ? tr('proposal.none') : next.map((c, i) => (
+          <span key={i} className="mr-1">{c}{added.includes(c) && <span className="tint-link ml-1 rounded-sm px-1 type-caption">{tr('proposal.isNew')}</span>}</span>
+        ))}
+      </span>
+      {removed.length > 0 && <span className="type-caption text-text-secondary">{tr('proposal.removing', { list: removed.join(tr('proposal.listSeparator')) })}</span>}
+    </span>
   );
 }
 

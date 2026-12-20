@@ -186,7 +186,14 @@ export default defineMessages('panels-design', {
       busy: '生成中…',
       conflicts: '这几项你已手改过，AI 提案已舍弃：{{list}}',
     },
-    proposal: { accept: '采纳', discard: '舍弃' },
+    proposal: {
+      accept: '采纳', discard: '舍弃', suggestOnly: '仅建议',
+      mdCurrent: '现有约定 {{count}} 条', mdNew: '新 DESIGN.md（约定 {{count}} 条）', isNewCount: '新增 {{count}} 条',
+      item: {
+        brief: '应用简介', seed: '种子色', palette: '色板', colormode: '色彩模式',
+        font: '字体', fontsrc: '字体来源', radius: '圆角', md: 'DESIGN.md', conventions: '约定', sampleScreen: '样板屏',
+      },
+    },
   },
 }, {
   saveFailed: 'Couldn’t save',
@@ -373,6 +380,13 @@ export default defineMessages('panels-design', {
       busy: 'Generating…',
       conflicts: 'You already edited these by hand; the AI proposal was discarded for them: {{list}}',
     },
-    proposal: { accept: 'Accept', discard: 'Discard' },
+    proposal: {
+      accept: 'Accept', discard: 'Discard', suggestOnly: 'Suggestion only',
+      mdCurrent: 'Current conventions ({{count}})', mdNew: 'New DESIGN.md ({{count}} conventions)', isNewCount: '{{count}} new',
+      item: {
+        brief: 'App brief', seed: 'Seed color', palette: 'Palette', colormode: 'Color mode',
+        font: 'Font', fontsrc: 'Font source', radius: 'Radius', md: 'DESIGN.md', conventions: 'Conventions', sampleScreen: 'Sample screen',
+      },
+    },
   },
 });

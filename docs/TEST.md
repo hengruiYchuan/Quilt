@@ -4109,6 +4109,7 @@ RUN-377 证据：v1.67 的定向验证。改动面：`apps/web/src/panels/Design
 ## 7. 遗留问题
 
 - **设计系统工作台（v1.67）e2e 脚本未跟上**：用例正文已按新 UI 改（分组导航、`ds-generate-*`、`ds-entry`、全屏层），但 `tests/e2e/` 里的脚本还按旧右侧面板写——字段 testid 藏在 `ds-g-*` 组后要先点导航、`ds-instruction`/`ds-propose` 改名为 `ds-generate-input`/`ds-generate-btn`、工作台不占 `data-panel` 槽位（开着时 `data-panel='closed'`）、几何断言从「侧栏滑出」改成「全屏层」。跑任何含设计系统步骤的套件前先改脚本，否则大面积失败属预期。交 `测试工程师` 收口。
+- **generate 模式差异预览（MERC-135 `mode="generate"`）暂无用例**：前端已按契约对齐——`propose_design_system` 入参加 `mode:"generate"`，产出顶层 `brief/seedColor/palette/colorMode/fontFamily/fontSource/fontUrl/radiusScale/conventions/designMd/sampleScreen` 经 `normalizeProposal` 归一，差异预览按项渲染（`ds-proposal-item-<key>`，`fontSource`+`fontUrl` 与 `palette`+`colorMode` 原子成组、`sampleScreen` 仅展示不写库、`brief` 走 `PATCH /projects`）；revise 形状（`tokens{}`+`conventions`）走同一套逐项 UI，旧用例（TC-EDIT-009/011 等）不受影响。generate 全链路的 e2e / stub 用例待 MERC-135 的 `StubLlm` generate 桩合入后补（前端这边只验证了 typecheck + build，未跑套件）。
 - **`TC-CORE-070` 紧跟 `TC-CORE-060`、`TC-CORE-061` 跑时第 3 步屏内跳转不换屏**（RUN-375，改动前同现）：`ONLY=TC-CORE-060,TC-CORE-061,TC-CORE-070` 时 5 次挂 5 次（改后 3 次、改前 2 次），点「Go to /s2」后角标 10 s 内没换成 `/s2`，有一次点击本身等 30 s 超时；单跑与全量顺序（中间隔着别的用例）都通过。没有查到原因，复测时单跑。
 - **聊天回合改屏时模型没带 `jobId`**（RUN-341，`TC-CORE-039` 第 3 步）：改动照常写进屏，修订记为 `agent_ingest`、不记在聊天作业名下，作业的 `revisionIds` 与回执的 `affectedScreenIds` 为空。只跑了这一次，没有重跑；聊天只剩接口入口，没有修。
 - **`TC-PROTO-014` 全量轮里第 2 步链去的线像素不够**（RUN-333）：标记色 17 个、三级文字色 56 个，阈值各 20；平时两种各 41 个。带上前置单跑 2 次与 RUN-334 的 PROTO 整套都是 41 / 41；失败截图上 /s1 与 /s2 之间进出的两条线都画出来了。
