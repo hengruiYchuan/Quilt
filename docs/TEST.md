@@ -6,11 +6,11 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 状态 | 生效（设计文档 v1.66 预览域的 `frame-ancestors` 不再写 `[::1]`：改 `TC-CORE-070` 第 1、2 步，改动前 RUN-374 不过，改后 RUN-376 局部轮通过，§7 删去 CSP 报错那一条、加 `TC-CORE-070` 排在 `060`、`061` 之后第 3 步不过那一条；设计文档 v1.65 手机端的导出原型与手机页草稿在电脑上打开时按手机尺寸摆在窗口正中：新增 `TC-PROTO-018`，`TC-CORE-189` 加第 5 步，`TC-PROTO-005`、`TC-PROTO-012`、`TC-PROTO-017` 改在 390×844 下打开，RUN-371 局部轮 PROTO 与草稿下载通过（`TC-PROTO-014` 是 §7 登记项）；设计文档 v1.64 共享组件按端分开：新增 `TC-CORE-198`，改 `TC-EDIT-046` 第 5 步，RUN-369 通过，RUN-370 全量轮 270/281，`TC-EDIT-001` 查出「已更新」角标被定时器清掉的缺陷，修后 RUN-372 通过；设计文档 v1.63 全屏视图里屏和输入框叠在一起时屏在上面、输入框在用时提到屏上面：新增 `TC-CORE-197`，改 `TC-CORE-194` 第 1 步，改动前 RUN-365 不过（重叠处点到输入框），改后 RUN-366 通过，RUN-367 局部轮 29/33，`TC-CORE-175`、`TC-CORE-187` 点到了屏后面的控件，脚本改成先点进输入框；量出 390 宽时输入框被屏整个盖住，窄窗口改成输入框在上面，RUN-368 整套 SURFACES 24/24；设计文档 v1.62 DESIGN.md 的全局块不占 20 KB、加全局脚本与只给一端的块、生成提示词里只带摘要：新增 `TC-EDIT-046`，改 `TC-EDIT-045`，RUN-363 局部轮 2/2 通过，RUN-364 全量轮 270/279 通过、没有失败，跳过 6 条要真实模型的或另行执行的，待人工 2 条，`TC-CORE-023` 预期失败；设计文档 v1.61 全屏视图两栏标题行的收起钮：新增 `TC-CORE-196`，改动前 RUN-360 不过（标题行没有收起钮），改后 RUN-361 通过，RUN-362 局部轮 29/31、跳过 2 条要真实模型的；设计文档 v1.60 全屏视图的布局对齐草稿本：新增 `TC-CORE-195`，改动前 RUN-356 不过（工具条在顶栏下面一行，两栏开着时工具条上没有开合钮），改后 RUN-357 通过（手机屏 381×824），RUN-358 局部轮 71/74，`TC-CORE-173` 第 6 步因桌面端已能 1:1 放下而不过，脚本改成视口 1280×800，RUN-359 复测通过，跳过 2 条要真实模型；设计文档 v1.59 全屏视图里输入框浮在设备上：新增 `TC-CORE-194`，改动前 RUN-353 不过（手机屏 279×603），改后 RUN-354 局部轮 26/29，`TC-CORE-194` 通过（362×784），`TC-CORE-172` 第 5 步点底栏点到输入框，脚本改成先收起，RUN-355 复测通过；设计文档 v1.57 DESIGN.md 的 `css global` 块作为全局样式：新增 `TC-EDIT-045`，RUN-350 全量轮 264/275 通过，`TC-EDIT-045` 通过；失败 2 条（`TC-CORE-088` 开头 `fetch failed`、`TC-PROTO-014` 即 §7 那一条像素不够）都是偶发，RUN-352 复测与整套 PROTO 通过；跳过 6 条要真实模型的或另行执行的，待人工 2 条，`TC-CORE-023` 预期失败；设计文档 v1.58 多选里有组件卡时也出排列条：新增 `TC-CORE-193`，RUN-351 局部轮 23/26，跳过 3 条（2 条要真实模型，`TC-CORE-031` 的端口被并行会话占着）；收起看板时新草稿刚被认领、地址还没换过去，草稿会被摆回看板（§7 `TC-CORE-105` 那一条）：新增源自缺陷用例 `TC-CORE-192`，修复前 RUN-347 连跑 3 次都失败，修复后 RUN-348 连跑 3 次通过，RUN-349 局部轮 49/51、跳过 2 条要真实模型的，§7 删去该条；设计文档 v1.55 草稿本里下载当前这张草稿：新增 `TC-CORE-189`～`191`，RUN-342 首轮两条是脚本问题、RUN-343 复测通过，RUN-344 局部轮 59/66，三条失败是 §7 的 `TC-CORE-105` 与两条脚本问题、RUN-345 复测通过，悬停说明缩成一行后 RUN-346 通过；设计文档 v1.56 本机多个 Claude 账号撞额度换账号：新增 `TC-CORE-188`，RUN-341 局部轮 1/2 通过，`TC-CORE-039` 两轮真实回合都经挑账号程序跑通，第 3 步模型改屏没带 `jobId`、登 §7；设计文档 v1.54 窄窗口里屏目录与状态的抽屉停在输入框上方：新增源自缺陷用例 `TC-CORE-187`，修复前 RUN-339 失败，修复后 RUN-340 复测与整套 SURFACES、冒烟级 26/28 通过、跳过 2 条要真实模型的；设计文档 v1.53 全屏视图的屏目录把点得到的屏收成一条：新增 `TC-CORE-186`，改 `TC-CORE-172` 第 2～4 步、`TC-CORE-173` 第 4、5 步，RUN-336 局部轮 24/27 通过，`TC-CORE-186` 第 7 步是脚本问题，RUN-337 复测通过并补跑 `TC-AGENT-011`，RUN-338 屏目录每项只写屏名后局部轮 26/28 通过、跳过 2 条要真实模型的；设计文档 v1.52 项目下分端、项目的全屏视图、端上的状态维度、草稿本搬进项目：新增 `TC-CORE-168`～`185`，改 `TC-AGENT-011` 第 1 步、`TC-CORE-149` 第 4、7 步、`TC-CORE-023` 第 2 步，RUN-333 全量轮 256/267 通过，`TC-CORE-036` 是脚本问题、`TC-PROTO-014` 是偶发（登 §7）、`TC-CORE-023` 第 2 步没跟上新顶栏；删端归档补齐后 RUN-334 复测 44/48 通过、跳过 4 条要真实模型的，RUN-335 `TC-CORE-023` 第 2 步通过、停在 §7 已知点；设计文档 v1.51 单屏 HTML 取消 256 KB 上限：新增 `TC-CORE-167`，改 `TC-CORE-116` 第 5 步与 `TC-AGENT-011` 第 7c 步，RUN-332 局部轮 52/54 通过、跳过 2 条要真实模型的；设计文档 v1.49 截图浏览器闲置关掉、v1.50 只改选中的几块时要动外面一层就不改：新增 `TC-CORE-166`、`TC-EDIT-044`，RUN-328 因前端产物没重新构建失败 1 条，重建后 RUN-329 通过，RUN-330 局部轮 57/62、两条失败与本轮改动无关，RUN-331 复测通过；草稿本里按着 `Shift` 点中一块后紧接着按 `Shift+↑` 走的是上一块：源自缺陷用例 `TC-EDIT-043` 修复前 RUN-326 失败、修复后 RUN-327 草稿本整套通过，`TC-EDIT-041` 第 4 步的偶发失败同一原因，连跑 8 次不再出现；v1.48 草稿本胶囊不带草稿名，`TC-CORE-122` 通过；设计文档 v1.44～v1.47：目标标签一行横滚、输入框拖边改宽、↑ / ↓ 翻发过的话、输入框与草稿不再冒出滚动条；两条源自缺陷用例修复前 RUN-320 失败、修复后 RUN-321 通过；RUN-321 两条新用例失败，`TC-CORE-165` 是实现错、`TC-CORE-163` 是脚本写死，修完 RUN-322～324 复测都过，标签条的溢出提示改成边缘渐隐后 RUN-325 局部轮全过；v1.43 回到旧版只换当前版后 RUN-317 局部轮除两条外都过，`TC-CORE-114` 是脚本问题、改后 RUN-318 通过，`TC-CORE-151` 紧跟 `TC-CORE-063` 时偶尔断连、HEAD 同现，登 §7；v1.41 导出原型的三处缺陷修复后 RUN-316 复测轮全过；§7 登记的 `TC-CORE-023` 仍在；需真实模型的用例跳过；`TC-CORE-020` / `TC-AGENT-010` 待人工） |
+| 状态 | 生效（设计文档 v1.67 设计系统改为全屏工作台：画布右上「设计系统」入口钮（`ds-entry`）与 `⌥D` 打开三栏工作台（`ds-workbench`，分组导航 `ds-g-*` / 草稿实时预览 / 属性编辑与 AI 生成区 `ds-generate`），右侧工具栏撤掉设计系统项、样例卡单击与 `?panel=design` 同样落到工作台，原右侧滑出面板退役；改 `TC-CORE-019` 第 3 步、`TC-CORE-047` 第 3 步、`TC-CORE-049` 第 2 步、`TC-CORE-057` 第 1、2 步、`TC-CORE-059` 第 3、4 步、`TC-EDIT-005`、`TC-EDIT-006`、`TC-EDIT-009` 第 2、3 步、`TC-EDIT-010` 第 7 步、`TC-EDIT-011` 第 5 步、`TC-EDIT-013`、`TC-EDIT-024`、`TC-EDIT-032` 第 3 步、`TC-EDIT-035` 第 1 步、`TC-EDIT-045` 第 7 步；RUN-377 为定向冒烟与构建校验、未跑套件（全量需用户批准）；设计文档 v1.66 预览域的 `frame-ancestors` 不再写 `[::1]`：改 `TC-CORE-070` 第 1、2 步，改动前 RUN-374 不过，改后 RUN-376 局部轮通过，§7 删去 CSP 报错那一条、加 `TC-CORE-070` 排在 `060`、`061` 之后第 3 步不过那一条；设计文档 v1.65 手机端的导出原型与手机页草稿在电脑上打开时按手机尺寸摆在窗口正中：新增 `TC-PROTO-018`，`TC-CORE-189` 加第 5 步，`TC-PROTO-005`、`TC-PROTO-012`、`TC-PROTO-017` 改在 390×844 下打开，RUN-371 局部轮 PROTO 与草稿下载通过（`TC-PROTO-014` 是 §7 登记项）；设计文档 v1.64 共享组件按端分开：新增 `TC-CORE-198`，改 `TC-EDIT-046` 第 5 步，RUN-369 通过，RUN-370 全量轮 270/281，`TC-EDIT-001` 查出「已更新」角标被定时器清掉的缺陷，修后 RUN-372 通过；设计文档 v1.63 全屏视图里屏和输入框叠在一起时屏在上面、输入框在用时提到屏上面：新增 `TC-CORE-197`，改 `TC-CORE-194` 第 1 步，改动前 RUN-365 不过（重叠处点到输入框），改后 RUN-366 通过，RUN-367 局部轮 29/33，`TC-CORE-175`、`TC-CORE-187` 点到了屏后面的控件，脚本改成先点进输入框；量出 390 宽时输入框被屏整个盖住，窄窗口改成输入框在上面，RUN-368 整套 SURFACES 24/24；设计文档 v1.62 DESIGN.md 的全局块不占 20 KB、加全局脚本与只给一端的块、生成提示词里只带摘要：新增 `TC-EDIT-046`，改 `TC-EDIT-045`，RUN-363 局部轮 2/2 通过，RUN-364 全量轮 270/279 通过、没有失败，跳过 6 条要真实模型的或另行执行的，待人工 2 条，`TC-CORE-023` 预期失败；设计文档 v1.61 全屏视图两栏标题行的收起钮：新增 `TC-CORE-196`，改动前 RUN-360 不过（标题行没有收起钮），改后 RUN-361 通过，RUN-362 局部轮 29/31、跳过 2 条要真实模型的；设计文档 v1.60 全屏视图的布局对齐草稿本：新增 `TC-CORE-195`，改动前 RUN-356 不过（工具条在顶栏下面一行，两栏开着时工具条上没有开合钮），改后 RUN-357 通过（手机屏 381×824），RUN-358 局部轮 71/74，`TC-CORE-173` 第 6 步因桌面端已能 1:1 放下而不过，脚本改成视口 1280×800，RUN-359 复测通过，跳过 2 条要真实模型；设计文档 v1.59 全屏视图里输入框浮在设备上：新增 `TC-CORE-194`，改动前 RUN-353 不过（手机屏 279×603），改后 RUN-354 局部轮 26/29，`TC-CORE-194` 通过（362×784），`TC-CORE-172` 第 5 步点底栏点到输入框，脚本改成先收起，RUN-355 复测通过；设计文档 v1.57 DESIGN.md 的 `css global` 块作为全局样式：新增 `TC-EDIT-045`，RUN-350 全量轮 264/275 通过，`TC-EDIT-045` 通过；失败 2 条（`TC-CORE-088` 开头 `fetch failed`、`TC-PROTO-014` 即 §7 那一条像素不够）都是偶发，RUN-352 复测与整套 PROTO 通过；跳过 6 条要真实模型的或另行执行的，待人工 2 条，`TC-CORE-023` 预期失败；设计文档 v1.58 多选里有组件卡时也出排列条：新增 `TC-CORE-193`，RUN-351 局部轮 23/26，跳过 3 条（2 条要真实模型，`TC-CORE-031` 的端口被并行会话占着）；收起看板时新草稿刚被认领、地址还没换过去，草稿会被摆回看板（§7 `TC-CORE-105` 那一条）：新增源自缺陷用例 `TC-CORE-192`，修复前 RUN-347 连跑 3 次都失败，修复后 RUN-348 连跑 3 次通过，RUN-349 局部轮 49/51、跳过 2 条要真实模型的，§7 删去该条；设计文档 v1.55 草稿本里下载当前这张草稿：新增 `TC-CORE-189`～`191`，RUN-342 首轮两条是脚本问题、RUN-343 复测通过，RUN-344 局部轮 59/66，三条失败是 §7 的 `TC-CORE-105` 与两条脚本问题、RUN-345 复测通过，悬停说明缩成一行后 RUN-346 通过；设计文档 v1.56 本机多个 Claude 账号撞额度换账号：新增 `TC-CORE-188`，RUN-341 局部轮 1/2 通过，`TC-CORE-039` 两轮真实回合都经挑账号程序跑通，第 3 步模型改屏没带 `jobId`、登 §7；设计文档 v1.54 窄窗口里屏目录与状态的抽屉停在输入框上方：新增源自缺陷用例 `TC-CORE-187`，修复前 RUN-339 失败，修复后 RUN-340 复测与整套 SURFACES、冒烟级 26/28 通过、跳过 2 条要真实模型的；设计文档 v1.53 全屏视图的屏目录把点得到的屏收成一条：新增 `TC-CORE-186`，改 `TC-CORE-172` 第 2～4 步、`TC-CORE-173` 第 4、5 步，RUN-336 局部轮 24/27 通过，`TC-CORE-186` 第 7 步是脚本问题，RUN-337 复测通过并补跑 `TC-AGENT-011`，RUN-338 屏目录每项只写屏名后局部轮 26/28 通过、跳过 2 条要真实模型的；设计文档 v1.52 项目下分端、项目的全屏视图、端上的状态维度、草稿本搬进项目：新增 `TC-CORE-168`～`185`，改 `TC-AGENT-011` 第 1 步、`TC-CORE-149` 第 4、7 步、`TC-CORE-023` 第 2 步，RUN-333 全量轮 256/267 通过，`TC-CORE-036` 是脚本问题、`TC-PROTO-014` 是偶发（登 §7）、`TC-CORE-023` 第 2 步没跟上新顶栏；删端归档补齐后 RUN-334 复测 44/48 通过、跳过 4 条要真实模型的，RUN-335 `TC-CORE-023` 第 2 步通过、停在 §7 已知点；设计文档 v1.51 单屏 HTML 取消 256 KB 上限：新增 `TC-CORE-167`，改 `TC-CORE-116` 第 5 步与 `TC-AGENT-011` 第 7c 步，RUN-332 局部轮 52/54 通过、跳过 2 条要真实模型的；设计文档 v1.49 截图浏览器闲置关掉、v1.50 只改选中的几块时要动外面一层就不改：新增 `TC-CORE-166`、`TC-EDIT-044`，RUN-328 因前端产物没重新构建失败 1 条，重建后 RUN-329 通过，RUN-330 局部轮 57/62、两条失败与本轮改动无关，RUN-331 复测通过；草稿本里按着 `Shift` 点中一块后紧接着按 `Shift+↑` 走的是上一块：源自缺陷用例 `TC-EDIT-043` 修复前 RUN-326 失败、修复后 RUN-327 草稿本整套通过，`TC-EDIT-041` 第 4 步的偶发失败同一原因，连跑 8 次不再出现；v1.48 草稿本胶囊不带草稿名，`TC-CORE-122` 通过；设计文档 v1.44～v1.47：目标标签一行横滚、输入框拖边改宽、↑ / ↓ 翻发过的话、输入框与草稿不再冒出滚动条；两条源自缺陷用例修复前 RUN-320 失败、修复后 RUN-321 通过；RUN-321 两条新用例失败，`TC-CORE-165` 是实现错、`TC-CORE-163` 是脚本写死，修完 RUN-322～324 复测都过，标签条的溢出提示改成边缘渐隐后 RUN-325 局部轮全过；v1.43 回到旧版只换当前版后 RUN-317 局部轮除两条外都过，`TC-CORE-114` 是脚本问题、改后 RUN-318 通过，`TC-CORE-151` 紧跟 `TC-CORE-063` 时偶尔断连、HEAD 同现，登 §7；v1.41 导出原型的三处缺陷修复后 RUN-316 复测轮全过；§7 登记的 `TC-CORE-023` 仍在；需真实模型的用例跳过；`TC-CORE-020` / `TC-AGENT-010` 待人工） |
 | Owner | @bug |
 | 关联设计文档 | `docs/DESIGN.md` |
 | 被测系统 | `~/Documents/Projects/Quilt`（Web 画布 + API/MCP 服务 + Worker + 预览域服务） |
-| 最后更新 | 2026-11-04（设计文档 v1.66，改 `TC-CORE-070`，登记 RUN-374～RUN-376；2026-11-03 设计文档 v1.59～v1.65，新增 `TC-CORE-194`～`TC-CORE-198`、`TC-EDIT-046`、`TC-PROTO-018`，改 `TC-EDIT-045`、`TC-EDIT-046`、`TC-CORE-189`、`TC-PROTO-005`、`TC-PROTO-012`、`TC-PROTO-017`，登记 RUN-353～RUN-373；2026-11-02 设计文档 v1.57、v1.58，新增 `TC-EDIT-045`、`TC-CORE-193`，登记 RUN-350～RUN-352；2026-10-31 设计文档 v1.55、v1.56，`TC-CORE-105` 偶发失败的修复，登记 RUN-341～RUN-349） |
+| 最后更新 | 2026-12-20（设计文档 v1.67，设计系统全屏工作台，改 16 条用例、登记 RUN-377；2026-11-04 设计文档 v1.66，改 `TC-CORE-070`，登记 RUN-374～RUN-376；2026-11-03 设计文档 v1.59～v1.65，新增 `TC-CORE-194`～`TC-CORE-198`、`TC-EDIT-046`、`TC-PROTO-018`，改 `TC-EDIT-045`、`TC-EDIT-046`、`TC-CORE-189`、`TC-PROTO-005`、`TC-PROTO-012`、`TC-PROTO-017`，登记 RUN-353～RUN-373；2026-11-02 设计文档 v1.57、v1.58，新增 `TC-EDIT-045`、`TC-CORE-193`，登记 RUN-350～RUN-352；2026-10-31 设计文档 v1.55、v1.56，`TC-CORE-105` 偶发失败的修复，登记 RUN-341～RUN-349） |
 
 变更记录（登用例增改，不登执行轮次）：
 
@@ -18,11 +18,11 @@
 
 | 日期 | 改动 | 作者 |
 | --- | --- | --- |
+| 2026-12-20 | 设计文档 v1.67（设计系统改为全屏工作台：画布右上「设计系统」入口钮与 `⌥D` 打开三栏工作台，右侧工具栏撤掉设计系统项，样例卡单击与 `?panel=design` 同样落到工作台）：改 `TC-CORE-019` 第 3 步、`TC-CORE-047` 第 3 步、`TC-CORE-049` 第 2 步、`TC-CORE-057` 第 1、2 步、`TC-CORE-059` 第 3、4 步、`TC-EDIT-005`、`TC-EDIT-006`、`TC-EDIT-009` 第 2、3 步、`TC-EDIT-010` 第 7 步、`TC-EDIT-011` 第 5 步、`TC-EDIT-013`、`TC-EDIT-024`、`TC-EDIT-032` 第 3 步、`TC-EDIT-035` 第 1 步、`TC-EDIT-045` 第 7 步；字段按 `ds-g-*` 分组导航进入，AI 生成区 `ds-instruction`/`ds-propose` 改为 `ds-generate-input`/`ds-generate-btn`；e2e 脚本需跟着改（工作台不占 `data-panel` 槽位、几何断言从侧栏滑出改成全屏层） | 高级前端 |
 | 2026-11-04 | 设计文档 v1.66（预览域的 `frame-ancestors` 不再写 `[::1]`）：`TC-CORE-070` 第 1 步改成不含 `[::1]` 的写法，第 2 步加「控制台没有 CSP 报错」；§7 删去「画布页 console 每次聚焦报一条 CSP 错误」 | @bug |
 | 2026-11-03 | 设计文档 v1.65（手机端的导出原型与手机页草稿在电脑上打开时按手机尺寸摆在窗口正中）：新增 `TC-PROTO-018`（在 `tests/e2e/proto.ts`）；`TC-CORE-189` 加第 5 步（改成手机页再下载）；`TC-PROTO-005` 第 3 步、`TC-PROTO-012` 第 6b、6c 步、`TC-PROTO-017` 改在 390×844 的窗口里打开，测的仍是整页的 hash 路由 | @bug |
 | 2026-11-03 | 设计文档 v1.64（共享组件按端分开，每个组件只属于一端）：新增 `TC-CORE-198`（在 `tests/e2e/surfaces.ts`）；`TC-EDIT-046` 第 5 步改成两端各建一个 `Dot`，组件预览按组件那一端取全局块，地址不再带 `&surface=` | @bug |
 | 2026-11-03 | 设计文档 v1.63（全屏视图里屏和输入框叠在一起时屏在上面，输入框在用时才提到屏上面）：新增 `TC-CORE-197`（在 `tests/e2e/surfaces.ts`）；`TC-CORE-194` 改名「输入框不占设备台，设备台铺到底边」，第 1 步不再取输入框中心的 `elementFromPoint`（谁在上面归 `TC-CORE-197`）；`TC-CORE-175` 第 2 步、`TC-CORE-187` 第 3 步先点进输入框 | @bug |
-| 2026-11-03 | 设计文档 v1.62（DESIGN.md 的全局块不占 20 KB，加全局脚本与只给一端的块，提示词里只带摘要）：新增 `TC-EDIT-046`（在 `tests/e2e/edit.ts`）；`TC-EDIT-045` 第 1 步的单测移到 `tests/unit/core/globals.test.ts`，第 2 步改成返回的 `tokens` 里没有 `globalCss`，第 5 步写明回刷后的内容 | @bug |
 
 ## 2. 测试范围 / 不测什么
 
@@ -220,7 +220,7 @@
 | 4 | 用桩通道对该屏发一条改屏指令 | 作业成功；桩收到的 **system 前缀**含 `PROJECT ASSETS` 与第 1 步那个 URL |
 | 5 | 读 `GET /v1/projects/{id}` | 响应含 `assets[]`（与素材接口同一份，风格指南卡片与面板都用它） |
 | 6 | 看画布左上的风格指南卡片 | 底部有品牌素材行（`guide-assets`），瓦片按素材亮度选底（`asset-on-light` / `asset-on-dark` / `asset-thumb`），图能加载；判出深色标志（`asset-on-light`）时瓦片的计算底色等于项目 `designSystem.tokens.colors.background`（v0.98：底色取项目色板，新建项目的中性色板 background 亮度 ≥ 0.85） |
-| 7 | 打开设计系统面板的素材区（`assets-panel`） | 列出 1 项（`asset-item`），缩略图 `naturalWidth > 0`（展示用 `<img>` 不带 `crossOrigin`：`/a/` 的 ACAO 是常量 `webOrigin`，加了就在别的 origin 下整张图不显示） |
+| 7 | 打开设计系统工作台「高级」组（`ds-g-advanced`）的素材区（`assets-panel`） | 列出 1 项（`asset-item`），缩略图 `naturalWidth > 0`（展示用 `<img>` 不带 `crossOrigin`：`/a/` 的 ACAO 是常量 `webOrigin`，加了就在别的 origin 下整张图不显示） |
 | 7b | 往 `assets-panel` 上拖一个 PNG（dragover → drop）；再拖一个 `text/plain` 文件（v0.38） | 拖入态：`assets-panel[data-dropping]`、虚线外框、标题槽位就地换成「松手上传到这个项目」；放下后列表多出该文件、toast「已上传「…」」、拖入态复位；非图片被就地挡住并说明「有 1 个文件不是 SVG / PNG / JPEG / WebP，已跳过」；「上传」按钮始终可用（键盘等价入口没被拖拽取代） |
 | 8 | 点该项的删除（`asset-delete`），确认弹窗点「删除」 | 确认文案点明「已经用到它的屏会变成裂图」；toast「素材已删除」；列表与风格指南卡片同时少一项；再 `GET asset.url` 返回 404 |
 
@@ -247,7 +247,7 @@
 
 | # | 操作 | 预期 |
 | --- | --- | --- |
-| 1 | 设计系统面板 → 预设区（`presets-panel`）→「存为预设」 | 弹出取名对话框（`preset-save-dialog`），「连素材一起存」（`preset-with-assets`）默认勾上 |
+| 1 | 设计系统工作台「预设」组（`ds-g-presets`）→ 预设区（`presets-panel`）→「存为预设」 | 弹出取名对话框（`preset-save-dialog`），「连素材一起存」（`preset-with-assets`）默认勾上 |
 | 2 | 取名后保存 | 列表出现该预设（`preset-item`），副标题写「N 个素材 · <字体> · <日期>」；`GET /v1/design-presets` 里 `assetCount` 与项目素材数一致、`palette` 非空 |
 | 3 | `POST /v1/projects` 带 `presetId` 建一个**桌面**项目 | 新项目的 `tokens.colors.primary`、字体、`designMd` 与源项目一致，素材被复制了同样数量（设备形态不影响预设） |
 | 4 | 在一个默认配色、**有屏**的项目里点「套用」→ 确认 | toast「已套用「…」」并写明复制了几个素材；设计系统 `version+1`、色板与源一致；随后弹出「回刷所有屏？」（`ds-apply-ask`） |
@@ -411,7 +411,7 @@
 | --- | --- | --- |
 | 1 | `GET /v1/screens/<id>/revisions` | 最新一条带 `thumbUrl`（`.thumb.webp`） |
 | 2 | 拦下修订列表请求，选中 `/s1` 按 `⌥R`；放行后点「重试」 | 面板里就地写「修订列表没取到」与「重试」，不停在加载中；重试后列出修订，行内缩略图取的是 `.thumb.webp` |
-| 3 | 拦下 `GET /v1/design-presets`，打开设计系统面板（`?panel=design`）；放行后点「重试」 | 预设一节就地写「预设列表没取到」与「重试」，不写「还没有预设」；重试后列出预设或空态 |
+| 3 | 拦下 `GET /v1/design-presets`，打开设计系统工作台「预设」组（`ds-g-presets`，`?panel=design` 深链仍进 URL）；放行后点「重试」 | 预设一节就地写「预设列表没取到」与「重试」，不写「还没有预设」；重试后列出预设或空态 |
 | 4 | `POST …/jobs` 钉死路由 `/settings` 造 1 屏 × 2 版（显式带桩通道，不走规划）；拦下候选请求，点卡片角标展开；放行后点格子上的重试（`candidate-retry`） | 格子标签写「候选没取到」并给重试；重试后两格，垫底图取的是缩略图 |
 
 后置：删项目。
@@ -775,7 +775,7 @@
 | --- | --- | --- |
 | 1 | 直接打开 `/p/<id>?panel=revisions`；适配视图后单击 `/s1`；再按 `⌥R`、`Shift` 单击 `/s2`、单击 `/s2` | 加载后 URL 里的 `panel=revisions` 被去掉；单击 `/s1` 不出现修订面板；`⌥R` 打开修订面板，加选成两屏后参数去掉，再单选一屏也不出现面板 |
 | 2 | 按 `⌘K`（`Ctrl+K`）不输入；再输入 `/s`；连按 20 次 `↓` | 两次都列出 14 行（`finder-row`）；选中行停在最后一行 |
-| 3 | `⌥D` 打开设计系统面板，悬停工具栏「适配视图」 | 提示（`tool-tip`）中心点最上层是提示本身，不是面板（量前临时打开提示的命中） |
+| 3 | `⌥D` 打开设计系统工作台（全屏 `ds-workbench`），悬停工具栏「适配视图」 | 工作台是全屏层、盖住工具栏；提示（`tool-tip`）中心点最上层是提示本身（层级高于工作台，不是工作台，量前临时打开提示的命中） |
 | 4 | 关掉面板。键盘聚焦「屏列表」（`toggle-screens`）按 `Enter`，聚焦面板的「关闭」按 `Enter`；再让焦点离开工具栏，按 `⌥S`，聚焦「关闭」按 `Enter` | 两次关闭后 `document.activeElement` 都是 `toggle-screens`（第二次是快捷键打开的，回到工具栏上同名的工具），不是 `body` |
 | 5 | 单击 `/s3` 按 `Delete`；取消后点 `/s1` 卡上的断链标记（`.warn`） | 删屏确认与断链补屏各自只有一层铺满视口、有底色的 fixed 遮罩（遮罩是半透明墨色，v1.15 起加 6 px 背景模糊） |
 | 6 | 打开项目切换器，点当前项目的重命名键，改名框填 `Panels` 后打 `AB`；指针移到 `Switch Target` 那一行中央；再打 `CD`，按 `Enter` | 指针移过后焦点仍在 `rename-input`；`Enter` 后 URL 不变（没有切项目），项目名为 `PanelsABCD` |
@@ -799,7 +799,7 @@
 | # | 操作 | 预期 |
 | --- | --- | --- |
 | 1 | 1440×900 打开项目，从输入框出现起逐帧记 90 帧 | 每一帧的左缘与宽度都等于最后一帧（±2 px），没有从 480 px 长到终值的过程，也没有通道位空着的窄帧（从第一帧起通道触发器就在） |
-| 2 | `⌥D` 打开设计系统面板 | 工具条不折行（`data-bar` 不是 `wrap`），输入框高度不变，通道触发器变窄；输入框右缘不越过面板左缘 |
+| 2 | `⌥D` 打开设计系统工作台（全屏 `ds-workbench`） | 工作台为全屏层（`role=dialog`），盖住画布与输入框；`data-panel` 仍是 `closed`（工作台不占画布侧面板位）。关掉工作台后输入框几何不变：工具条不折行（`data-bar` 不是 `wrap`）、输入框高度不变、通道触发器变窄；输入框右缘不越过画布右缘 |
 | 3 | 1024×700、800×600 各打开 `?panel=screens` | 输入框宽 ≥ 280 px、上沿不高于 56 px（不压顶栏）、整块在视口内，与面板不重叠 |
 | 4 | 1024×700、`?panel=screens`、小地图开着，单击 `/s1` 再 `Shift` 单击 `/s2` | 排列条的屏数与「左对齐」中心点最上层都是排列条自己 |
 
@@ -1105,7 +1105,7 @@
 | --- | --- | --- |
 | 1 | 查看画布左上 | 存在风格指南卡片：色板区含 `primary` 色块、字阶样例、间距与圆角示意、按钮/卡片/输入框组件样例 |
 | 2 | 读取 `primary` 色块的计算样式颜色 | 与 curl `GET /v1/projects/<id>` 返回的 `designSystem.tokens.colors.primary` 相同 |
-| 3 | 点击卡片 | 右侧贴工具栏内侧滑出设计系统面板，显示 DESIGN.md 全文；面板标识进 URL `?panel=design`。M3 起该面板可编辑（种子色 / 字体 / 圆角 + 保存 + 回刷所有屏，见 `REQ-EDIT-003`），编辑与回刷行为本身由 `TC-EDIT-005` 覆盖，本用例只验风格指南与 token 同步 |
+| 3 | 点击卡片（或点画布右上「设计系统」钮 `ds-entry`、`⌥D`） | 打开全屏设计系统工作台（`ds-workbench`，`?panel=design` 进 URL，v1.67 起不再是右侧贴工具栏内侧滑出的面板）；工作台左栏分组导航（`ds-nav`：品牌 / 颜色 / 字体 / 圆角 / 约定 / 预设 / 高级）各管一组字段，中间 `ds-preview` 实时预览、右栏 `ds-editor` 编辑——品牌组有 `#ds-brief` 与 `ds-exemplar`、颜色组有 `#ds-seed` 与色板、字体组有 `#ds-font`、高级组有 `#ds-md` 全文。M3 起该工作台可编辑（种子色 / 字体 / 圆角 + 保存 + 回刷所有屏，见 `REQ-EDIT-003`），编辑与回刷行为本身由 `TC-EDIT-005` 覆盖，本用例只验风格指南与 token 同步 |
 | 4 | curl `GET /v1/projects/<id>/app-map` | `nodes` 中不含风格指南卡片 |
 
 后置：无。
@@ -1349,8 +1349,8 @@ v0.80 起，执行脚本 `tests/e2e/canvas.ts`（`pnpm --filter @quilt/tests e2e
 
 | # | 操作 | 预期 |
 | --- | --- | --- |
-| 1 | 依次按 `⌥S`、`⌥T`、`⌥D` 打开屏列表 / 本机 agent / 设计系统面板（每次等面板画出来），各按一次 `Esc` | 每一下 `Esc` 都把面板关掉（URL 去掉 `panel`，外壳 `data-panel=closed`）；全程没有取消请求 |
-| 2 | `⌥D`，点进 DESIGN.md 文本框（`#ds-md`）键入「草稿 42」，按 `Esc`；再按 `Esc` | 第一下：文本框失焦，面板仍开着（`panel=design`），文本框里仍有「草稿 42」，没有取消请求；第二下：面板关上，仍没有取消请求 |
+| 1 | 依次按 `⌥S`、`⌥T`、`⌥D` 打开屏列表 / 本机 agent / 设计系统工作台（`ds-workbench`，每次等画出来），各按一次 `Esc` | 每一下 `Esc` 都把对应层关掉（URL 去掉 `panel`，屏列表 / agent 侧面板关时外壳 `data-panel=closed`；设计系统工作台是全屏层、不占侧面板位，关掉即 `ds-workbench` 消失、`data-panel` 不变）；全程没有取消请求 |
+| 2 | `⌥D`，左栏切到「高级」组（`ds-g-advanced`）点进 DESIGN.md 文本框（`#ds-md`）键入「草稿 42」，按 `Esc`；再按 `Esc` | 第一下：文本框失焦，工作台仍开着（`ds-workbench` 在，`panel=design`），文本框里仍有「草稿 42」，没有取消请求；第二下：工作台关上，仍没有取消请求 |
 | 3 | `⌘E` 进待命态，按 `Esc`；再 `⌘E`，单击 /s1 进它的选择元素态，按 `Esc`，再按 `Esc` | 待命态一下 `Esc` 即退出模式（`panel` 去掉、`armed-hint` 消失）；聚焦时第一下只退出聚焦（`.card.focused` 为 0，`panel=inspect` 仍在），第二下才退出模式；全程没有取消请求 |
 | 4 | 单击 /s2，按 `Esc`；再按 `Esc` | 第一下：画布选中清空（`.selected` 为 0），目标标签（`target-chip`）仍是 1 枚，没有取消请求；第二下（什么都没开）：发出 1 次取消请求，作业转 `cancelled` |
 
@@ -1387,7 +1387,7 @@ v0.80 起，执行脚本 `tests/e2e/canvas.ts`（`pnpm --filter @quilt/tests e2e
 | 1 | 镜头 `{x:3000,y:2400,zoom:0.5}`（风格指南卡在视口外）打开，焦点放回 body，按 `Tab`；继续按 `Tab` 直到焦点落在「风格指南」 | 第一个停靠点是项目切换器（`project-switcher`）；8 次 `Tab` 内走到风格指南卡，它获焦后整张在视口内（镜头平移过去）、`outline` 可见（不是透明色） |
 | 2 | 镜头 `{x:200,y:80,zoom:0.5}`，从 body 连按 `Tab` 到第一张屏卡；按 `→`；按空格；按 `Enter`，等角标「交互中」；在 iframe 里按 `Esc`；焦点放回 body，`⌘K` 输入 `s3` 回车，再按 `Enter` | 10 次 `Tab` 内走到屏卡，且是阅读顺序第一张 /s1；`→` 到 /s2；空格选中 /s2（只它一张 `.selected`）；`Enter` 进入 /s2 的交互，就绪后焦点在 iframe（`activeElement` 为 `IFRAME`）；`Esc` 退出后焦点回到 /s2 卡片；`⌘K` 选中 /s3 后按 `Enter` 进入 /s3 的交互 |
 | 3 | 量工具栏「适配视图」「选择元素」「设计系统」「本机 agent」四个按钮的纵坐标；单击 /s1 选中，再量；点工具栏「进入交互」，再量、读同一点下的按钮；在同一坐标再点一次，再量、读指针下的按钮与焦点所在 | 四个按钮在空闲 / 选中 / 交互 / 退出后纵坐标都不变（差 ≤ 1 px）；恰好选中一屏时工具栏有「进入交互」；进入后同一点下是「退出交互」；退出后同一点下回到「进入交互」，焦点也在这一格 |
-| 4 | 双击 /s1，等「交互中」，点 iframe 里的标题（焦点进 iframe），按 `⌥S`；再按 `⌥S`；双击 /s2，等「交互中」，点 iframe 里的标题，按 `⌥D` | 焦点在 iframe 里时 `⌥S` 打开屏列表（`panel=screens`），`⌥D` 打开设计系统面板（`panel=design`）——运行时转发了 ⌥ + 字母 |
+| 4 | 双击 /s1，等「交互中」，点 iframe 里的标题（焦点进 iframe），按 `⌥S`；再按 `⌥S`；双击 /s2，等「交互中」，点 iframe 里的标题，按 `⌥D` | 焦点在 iframe 里时 `⌥S` 打开屏列表（`panel=screens`），`⌥D` 打开设计系统工作台（`ds-workbench`，`panel=design` 进 URL）——运行时转发了 ⌥ + 字母 |
 | 5 | 新上下文模拟「减少动态效果」（`reducedMotion: reduce`），镜头 `{x:900,y:500,zoom:1.2}`；用 `MutationObserver` 记下世界层 `transform` 的每一次写入，按 `F`；再 `⌘K` 输入 `s4`（等列表只剩一行）回车 | 两次镜头移动都只写一次 `transform`（直接到位，没有中间值） |
 
 后置：无。
@@ -3274,8 +3274,8 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 
 | # | 操作 | 预期 |
 | --- | --- | --- |
-| 1 | 点风格指南卡片打开设计系统面板，把种子色改为 `#C2410C`，先看「回刷所有屏」再点「保存」 | 改完未保存时版本行标「· 有未保存改动」、「回刷所有屏」不可点且写明「先保存——回刷用的是已保存的那份设计系统」；`PUT /v1/projects/<id>/design-system` 返回 200，`version` 加 1；面板色板 `primary` 变为橙色系；toast「设计系统已保存」 |
-| 2 | 保存成功后弹出「回刷所有屏？」（`ds-apply-ask`，v0.38；只改 DESIGN.md 正文不会弹，v0.39），点「回刷 10 屏」（`ds-apply-confirm`） | 弹层是 `role=dialog`、`#root` 被置 `inert`、初始焦点在「以后再说」（选它则关掉弹层、焦点落到「回刷所有屏」——「保存」此刻已是原生 disabled 接不住焦点，v0.39）；确认后创建 `kind=apply_design_system` 作业；10 张卡片依次显示更新中 |
+| 1 | 点风格指南卡片（或画布右上「设计系统」钮 `ds-entry` / `⌥D`）打开设计系统工作台（`ds-workbench`，v1.67 起为全屏三栏层、不再是右侧滑出面板），左栏切到「颜色」组，把种子色改为 `#C2410C`，先看「保存并回刷」再点「保存」 | 改完未保存时版本徽标标「· 有未保存改动」（`ds-version` + `ds-dirty-dot`）；`PUT /v1/projects/<id>/design-system` 返回 200，`version` 加 1；工作台色板预览 `primary` 变为橙色系；toast「设计系统已保存」 |
+| 2 | 保存成功后弹出「回刷所有屏？」（`ds-apply-ask`，v0.38；只改 DESIGN.md 正文不会弹，v0.39），点「回刷 10 屏」（`ds-apply-confirm`） | 弹层是 `role=dialog`、`#root` 被置 `inert`、初始焦点在「以后再说」（选它则关掉弹层、焦点落到「回刷所有屏」——「保存」此刻已是原生 disabled 接不住焦点，v0.39）；确认后创建 `kind=apply_design_system` 作业；10 张卡片依次显示更新中。v1.67 起这套确认在工作台内完成（`ds-save` 触发同一 `ds-apply-ask` 流程） |
 | 3 | 等待至多 120 s | 10 屏各新增一条 `sourceKind=apply_ds` 修订；任取 3 屏 HTML，`:root` 内 `--color-primary` 均为新值 |
 | 4 | 双击任一屏聚焦 | 主色按钮显示为橙色系 |
 
@@ -3283,11 +3283,11 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 
 #### `TC-EDIT-006` 设计系统版本冲突 — 对应 `REQ-EDIT-003` · 级别: 边缘 · 执行者: 皆可
 
-前置：同 `TC-EDIT-005` 项目；`pnpm seed:design-system --project <id> --bump`（服务端版本已抬升）；面板仍持旧版本打开。
+前置：同 `TC-EDIT-005` 项目；`pnpm seed:design-system --project <id> --bump`（服务端版本已抬升）；工作台仍持旧版本打开。
 
 | # | 操作 | 预期 |
 | --- | --- | --- |
-| 1 | 在面板修改字体并保存 | 提示「设计系统已被更新，请刷新后重试」；API 返回 409，`type` 为 `/errors/version-conflict` |
+| 1 | 在工作台「字体」组（`ds-g-font`）修改字体并保存 | 提示「设计系统已被更新，请刷新后重试」；API 返回 409，`type` 为 `/errors/version-conflict` |
 | 2 | 刷新页面后重做修改并保存 | 返回 200 |
 
 后置：无。
@@ -3330,9 +3330,9 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 | # | 操作 | 预期 |
 | --- | --- | --- |
 | 1 | 画布选桩通道，`⌘A`，发送「所有页面正文字再大一点」，等这个 `edit_screens` 作业成功 | 设计系统 `version` 不变（`⌘A` + 发送 = 普通改全部，不碰设计系统） |
-| 2 | `⌥D` 打开设计系统面板，在「用一句话改设计系统」（`ds-instruction`）填同一句，点「提炼并预览」（`ds-propose`） | 创建 `kind=propose_design_system` 作业，`input.instruction` 为这句话；作业成功后弹预览（`ds-proposal`）：2 条可勾选的约定，文案是绝对规则、不含「再大一点」 |
-| 3 | 点「确认写入」（`ds-proposal-confirm`）→ 出现「按新约定重生成所有屏？」→ 点「不重生成」（`ds-proposal-write-only`） | 点「确认写入」时即发 `PUT design-system` 带 `conventions`（v0.78）；DESIGN.md 出现 `## 约定` 节且含那两条；`version+1`；「不重生成」不建 `edit_screens` 作业；设计系统面板（`ds-conventions`）列出 2 条 |
-| 4 | 在面板删除第 1 条，确认框里点「删除」（v1.03） | 剩 1 条；`version` 再 +1 |
+| 2 | `⌥D` 打开设计系统工作台，在右栏 AI 生成区（`ds-generate`）的指令框（`ds-generate-input`）填同一句，点「AI 生成」（`ds-generate-btn`） | 创建 `kind=propose_design_system` 作业，`input.instruction` 为这句话；作业成功后弹预览（`ds-proposal`）：2 条可勾选的约定，文案是绝对规则、不含「再大一点」 |
+| 3 | 点「确认写入」（`ds-proposal-confirm`）→ 出现「按新约定重生成所有屏？」→ 点「不重生成」（`ds-proposal-write-only`） | 点「确认写入」时即发 `PUT design-system` 带 `conventions`（v0.78）；DESIGN.md 出现 `## 约定` 节且含那两条；`version+1`；「不重生成」不建 `edit_screens` 作业；设计系统工作台「约定」组（`ds-g-conventions`，`ds-conventions`）列出 2 条 |
+| 4 | 在工作台「约定」组（`ds-g-conventions`）删除第 1 条，确认框里点「删除」（v1.03） | 剩 1 条；`version` 再 +1 |
 
 后置：删除用例创建的通道；桩服务关闭。
 
@@ -3349,7 +3349,7 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 | 5 | `PUT` 带 `palette.dark`（只覆盖 `primary`）且 `colorMode=dark` | `200`；`tokens.colors.primary` 为暗色色板的值；**未覆盖键取 Material 暗色方案**（v0.38）：`surfaceVariant` 是暗值（如 `#45464f`，不是亮色的 `#e2e1ec`），`text-on-surface-variant` 压在 `bg-surface-variant` 上的对比度 ≥ 4.5:1；语义色也切到暗档（`success` 亮、`onSuccess` 深，与 `error`/`onError` 同规则） |
 | 5b | 存量仍是 `colorMode=dark` 时只 `PUT {palette:null}`（不带 `colorMode`）；另起一次 `PUT {palette:{light:{primary},dark:{}}}`（不带 `colorMode`）；再显式 `PUT {colorMode:"dark"}`（此时无暗色色板）（v0.38） | 前两次都 `200`、`version+1`、落库 `colorMode=light` 且 `tokens` 是纯亮色派生（撤掉暗色色板就回落亮色——否则面板的亮 / 暗段控消失、模式却停在暗，用户没有退路；`dark:{}` 等同于没有暗色色板）；第三次仍 `400 /errors/validation`（`path=colorMode`） |
 | 6 | `PUT palette=null, colorMode=light` | `200`；`tokens.colors` 回到纯种子派生值 `tokensFromSeed(seedColor,{colorMode:"light"})`（v0.92 起不等于第 1 步：第 1 步挂着中性色板） |
-| 7 | 打开设计系统面板的色板区（`palette-section`） | 来源写「种子派生」；展开后 `palette-grid` 有 26 个色键、`data-source="brand"` 为 0 个 |
+| 7 | 打开设计系统工作台「颜色」组（`ds-g-colors`）的色板区（`palette-section`） | 来源写「种子派生」；展开后 `palette-grid` 有 26 个色键、`data-source="brand"` 为 0 个 |
 | 8 | 用 `psql` 把该项目 `design_systems.tokens` 里的四个语义色键（`success/onSuccess/warning/onWarning`）删掉（模拟 `0009` 升 `0010` 的存量行），重启 API 进程（v0.38） | 启动日志出「语义色回填 N 个项目」；`GET /v1/projects/<id>` 的 `tokens.colors` 四个语义键回来了且与 `tokensFromSeed(seedColor,{colorMode})` 一致，其余键未变、`designSystem.version` **不变**（回填不碰乐观锁基线）；再重启一次回填 0 个（幂等） |
 
 后置：无。
@@ -3364,7 +3364,7 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 | 2 | `PUT` 带 `fontFamily="PingFang SC"`、`fontSource="system"`，回刷 | `200`；`<head>` **没有** `fonts.googleapis.com` 链接；`font-family` 以 `"PingFang SC",-apple-system` 开头（本机字体栈） |
 | 3 | `PUT` 带 `fontSource="url"`、`fontUrl="https://fonts.bunny.net/css?family=manrope:400,600"`、`fontFamily="Manrope"`，回刷 | `200`；`<head>` 含 `<link href="https://fonts.bunny.net/css?family=manrope:400,600" rel="stylesheet">`，不含 Google Fonts 链接 |
 | 4 | `PUT {fontSource:"url", fontUrl:null}`；另起 `PUT {fontFamily:'Inter"; }'}` | 都 `400 /errors/validation`（前者 `path=fontUrl`——族名与链接会进 `<link>`、CSS 与 JS 字符串，带引号的族名不能放行）；`version` 不变 |
-| 5 | 打开设计系统面板 | 来源段控 `ds-font-source` 的 `data-value` 为 `url`，`ds-font-url` 回显第 3 步的地址；清空地址点「保存」（`ds-save`）→ 输入框下方出 `#ds-font-url-error`、不提交（`version` 不变）；切到「本机字体」→ 链接框收起 |
+| 5 | 打开设计系统工作台「字体」组（`ds-g-font`） | 来源段控 `ds-font-source` 的 `data-value` 为 `url`，`ds-font-url` 回显第 3 步的地址；清空地址点「保存」（顶栏 `ds-save`）→ 输入框下方出 `#ds-font-url-error`、不提交（`version` 不变）；切到「本机字体」→ 链接框收起 |
 
 后置：无。
 
@@ -3395,13 +3395,13 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 
 | # | 操作 | 预期 |
 | --- | --- | --- |
-| 1 | `⌥D` 打开设计系统面板，读「应用简介」与 DESIGN.md 两个文本框的 `scrollbar-width` | 都是 `thin` |
-| 2 | 种子色十六进制改成 `#123456`，DESIGN.md 末尾加一行「草稿里加的一行」，简介末尾加「简介草稿」；点面板「关闭」再 `⌥D`；再 `⌥S` 切到屏列表、`⌥D` 切回 | 两次回来三处改动都还在，版本行带「有未保存改动」 |
-| 3 | 「用一句话改设计系统」写一句点「提炼并预览」；预览里点「确认写入」；看第二步；按 `Esc` | 点「确认写入」后（第二步还没点）`version+1`、DESIGN.md 含新约定；第二步焦点落在「不重生成」（`ds-proposal-write-only`）；`Esc` 关掉后约定仍在，没有建 `edit_screens` 作业；面板里 DESIGN.md 草稿带上了新约定、「草稿里加的一行」与 `#123456` 都还在 |
+| 1 | `⌥D` 打开设计系统工作台，左栏切到「品牌」组（`ds-g-brand`）读「应用简介」（`#ds-brief`）的 `scrollbar-width`，再切到「高级」组（`ds-g-advanced`）读 DESIGN.md 文本框（`#ds-md`）的 `scrollbar-width` | 都是 `thin` |
+| 2 | 左栏切到「颜色」组（`ds-g-colors`）把种子色十六进制改成 `#123456`；切到「高级」组在 DESIGN.md 末尾加一行「草稿里加的一行」；切到「品牌」组在简介末尾加「简介草稿」；点工作台顶栏「关闭」（`ds-close`）再 `⌥D` 重开；再 `⌥S` 切到屏列表、`⌥D` 切回工作台 | 两次回来三处改动都还在，顶栏版本徽标（`ds-version`）带「有未保存改动」 |
+| 3 | 右栏 AI 生成区（`ds-generate`）的指令框（`ds-generate-input`）写一句点「AI 生成」（`ds-generate-btn`）；预览里点「确认写入」；看第二步；按 `Esc` | 点「确认写入」后（第二步还没点）`version+1`、DESIGN.md 含新约定；第二步焦点落在「不重生成」（`ds-proposal-write-only`）；`Esc` 关掉后约定仍在，没有建 `edit_screens` 作业；工作台里「高级」组（`ds-g-advanced`）的 DESIGN.md 草稿带上了新约定、「草稿里加的一行」与 `#123456` 都还在 |
 | 4 | 再提炼一次，「确认写入」后点「重生成 21 屏」 | 建出 2 个 `edit_screens` 作业，`screenIds` 各 20 与 1 屏，合起来正好 21 屏 |
-| 5 | 等两个作业跑完，在面板里删掉第一条约定（确认框里点「删除」，v1.03） | 种子色仍是 `#123456`，DESIGN.md 草稿仍有「草稿里加的一行」、没有删掉的那条约定、有剩下的那条 |
-| 6 | 点「放弃改动」 | 种子色与 DESIGN.md 回到已保存的值，版本行不再带「有未保存改动」 |
-| 7 | 种子色十六进制改成已保存值的小写、字体名末尾加一个空格，DESIGN.md 开头加一行，点「保存」（出现「回刷所有屏？」就点「以后再说」；只差大小写 / 空格本身不算改动、「保存」不亮，所以带上 DESIGN.md 这一行，v0.83 见 `TC-EDIT-024`）；再把种子色改成 `#654321`，删掉剩下的那条约定（确认框里点「删除」） | 保存后 `version+1`；种子色显示为大写的已保存值、字体名没有尾随空格，版本行不带「有未保存改动」，「保存」置灰、没有「放弃改动」；删约定后种子色仍是 `#654321`（v0.78 审查修复） |
+| 5 | 等两个作业跑完，工作台切到「约定」组（`ds-g-conventions`）删掉第一条约定（确认框里点「删除」，v1.03） | 「颜色」组的种子色仍是 `#123456`，「高级」组的 DESIGN.md 草稿仍有「草稿里加的一行」、没有删掉的那条约定、有剩下的那条 |
+| 6 | 点顶栏「放弃改动」（`ds-discard`） | 「颜色」组的种子色与「高级」组的 DESIGN.md 回到已保存的值，版本行不再带「有未保存改动」 |
+| 7 | 「颜色」组种子色十六进制改成已保存值的小写、切到「字体」组（`ds-g-font`）把字体名末尾加一个空格、「高级」组的 DESIGN.md 开头加一行，点顶栏「保存」（`ds-save`，出现「回刷所有屏？」就点「以后再说」；只差大小写 / 空格本身不算改动、「保存」不亮，所以带上 DESIGN.md 这一行，v0.83 见 `TC-EDIT-024`）；再把「颜色」组的种子色改成 `#654321`，回到「约定」组删掉剩下的那条约定（确认框里点「删除」） | 保存后 `version+1`；「颜色」组种子色显示为大写的已保存值、「字体」组字体名没有尾随空格，版本行不带「有未保存改动」，「保存」置灰、没有「放弃改动」；删约定后「颜色」组种子色仍是 `#654321`（v0.78 审查修复） |
 
 后置：删掉「Stub 提案」通道。
 
@@ -3460,15 +3460,15 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 | 2 | `POST …/jobs` 建 `apply_design_system { screenIds: [Slow A, Slow B] }`，等它结束 | `failed`、`errorClass=timeout`、`message=job exceeded 11s`（1 s + 2 屏 × 5 s）；`revisionIds` 1 条——恰好一屏 current 变了，另一屏没轮到、current 不变；作业在 60 s 内收口（修复前基数固定 3 min，没有手段走到这条路径：作业 `succeeded`） |
 
 后置：删项目、关 3987 服务，不带这两个变量再执行一次重启。
-#### `TC-EDIT-024` 设计系统面板：只差大小写 / 首尾空格不算改动 — 对应 `REQ-EDIT-003`（v0.83）· 级别: 回归 · 执行者: AI（`LLM_DRIVER=stub`）
+#### `TC-EDIT-024` 设计系统工作台：只差大小写 / 首尾空格不算改动 — 对应 `REQ-EDIT-003`（v0.83）· 级别: 回归 · 执行者: AI（`LLM_DRIVER=stub`）
 
-前置：`pnpm seed:project --name Normalize --device mobile --screens 2 --no-shot`；打开项目，`⌥D` 打开设计系统面板。
+前置：`pnpm seed:project --name Normalize --device mobile --screens 2 --no-shot`；打开项目，`⌥D` 打开设计系统工作台（`ds-workbench`，`panel=design` 进 URL）。
 
 | # | 操作 | 预期 |
 | --- | --- | --- |
-| 1 | 种子色十六进制改成已保存值的小写，字体名前后各加两个空格 | 版本行不带「有未保存改动」，「保存」置灰，没有「放弃改动」 |
-| 2 | 再在 DESIGN.md 开头加一行，点「保存」 | `version+1`；不弹「回刷所有屏？」；库里种子色不变，面板里种子色是大写的已保存值、字体名没有首尾空格，版本行不带「有未保存改动」，「保存」置灰 |
-| 3 | 种子色改成 `#c2410c`，点「保存」 | 改完版本行带「有未保存改动」、「保存」可点；保存后弹「回刷所有屏？」（点「以后再说」）；库里种子色为 `#C2410C` |
+| 1 | 左栏切到「颜色」组（`ds-g-colors`）把种子色十六进制改成已保存值的小写、切到「字体」组（`ds-g-font`）在字体名前后各加两个空格 | 顶栏版本徽标（`ds-version`）不带「有未保存改动」，「保存」（`ds-save`）置灰，没有「放弃改动」 |
+| 2 | 再切到「高级」组（`ds-g-advanced`）在 DESIGN.md 开头加一行，点顶栏「保存」（`ds-save`） | `version+1`；不弹「回刷所有屏？」；库里种子色不变，「颜色」组种子色是大写的已保存值、「字体」组字体名没有首尾空格，版本行不带「有未保存改动」，「保存」置灰 |
+| 3 | 「颜色」组种子色改成 `#c2410c`，点顶栏「保存」（`ds-save`） | 改完版本徽标带「有未保存改动」、「保存」可点；保存后弹「回刷所有屏？」（点「以后再说」）；库里种子色为 `#C2410C` |
 
 后置：无。
 
@@ -3593,7 +3593,7 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 | --- | --- | --- |
 | 1 | 双击组件卡、`⌘E`、点它里面的 `h1`，焦点在检查器上按 `Delete`；点「取消」 | 弹确认框「删除组件「AppBar」里的这个元素？」「会同步到用它的 N 屏，撤销不了。」；取消后组件 HTML 里 `h1` 还在 |
 | 2 | 点「删除元素」，在确认框点「删除」 | 同样先确认；确认后 toast「已删除组件「AppBar」里的元素，同步 N 屏」，组件 HTML 里没有 `h1` |
-| 3 | 经 API 写一条约定，`⌥D` 打开设计系统面板点它的「删除」，先「取消」、再删一次并确认 | 弹「删除这条约定？」；取消后约定还在；确认后 toast「已删除这条约定」、约定为空 |
+| 3 | 经 API 写一条约定，`⌥D` 打开设计系统工作台，切到「约定」组（`ds-g-conventions`）点它的「删除」，先「取消」、再删一次并确认 | 弹「删除这条约定？」；取消后约定还在；确认后 toast「已删除这条约定」、约定为空 |
 
 后置：删项目。
 
@@ -3627,7 +3627,7 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 
 | # | 操作 | 预期 |
 | --- | --- | --- |
-| 1 | 打开项目、`⌥D` 打开设计系统面板；在「用一句话改设计系统」里填一句 | 「回刷所有屏」不可点，下方写「有作业进行中：改「Screen 1」，等它结束再回刷」；约定的「删除」、说明框、「提炼并预览」都可用 |
+| 1 | 打开项目、`⌥D` 打开设计系统工作台；右栏 AI 生成区（`ds-generate`）的指令框（`ds-generate-input`）里填一句，约定区在「约定」组（`ds-g-conventions`） | 顶栏「回刷所有屏」（`ds-apply-all`）不可点，下方写「有作业进行中：改「Screen 1」，等它结束再回刷」；约定的「删除」、说明框、「AI 生成」（`ds-generate-btn`）都可用 |
 | 2 | 关掉面板，`⌘E` 点 `/s1` 的 `h1`；按 `⌘S` | 检查器写「这一屏正在改，等这一轮完事」；按 `⌘S` 弹出同样的提示 |
 
 后置：取消那个停顿的作业，删项目。
@@ -3779,7 +3779,7 @@ v1.52 的端（`REQ-CORE-049`）、全屏视图（`REQ-CORE-050`）、端上的�
 | 4 | MCP `quilt.get_design_contract` | `tokens` 里没有 `globalCss`；`designMd` 里有这一块 |
 | 5 | 看种子时那一屏的当前修订；再发 `apply_design_system`（`screenIds: "all"`）等作业成功 | 回刷前的修订不含 `data-quilt-global`；回刷后的新修订含它，内容是第 2 步的两条规则按顺序拼接，第二条写成 `<\/style>` |
 | 6 | MCP `quilt.create_screen` 写一张新屏 | 新屏第一版的 `<head>` 含 `<style data-quilt-global>` |
-| 7 | 画布打开设计系统面板，DESIGN.md 只改块外的一句，保存 | 保存成功，不弹 `ds-apply-ask` |
+| 7 | 画布打开设计系统工作台，切到「高级」组（`ds-g-advanced`），DESIGN.md 只改块外的一句，保存（顶栏 `ds-save`） | 保存成功，不弹 `ds-apply-ask` |
 | 8 | 把块里的 `#123456` 改成 `#654321`，保存 | 弹 `ds-apply-ask` |
 | 9 | 导出原型（`quilt.export_prototype`），读导出件 | `<style data-quilt-global>` 在 `<style data-quilt="tailwind">` 之前，内容是第 8 步的值 |
 
@@ -4051,6 +4051,7 @@ AI 轮次登记「待人工」——投递进真实会话要在那个终端里�
 | RUN-374 | 2026-11-04 | 改动前构建（未提交工作树，设计文档 v1.66 已写、`preview.ts` 未改；`TC-CORE-070` 已改） | AI(Claude Code) | 局部(TC-CORE-070) | 通过 0/1 · 失败 1 |
 | RUN-375 | 2026-11-04 | 未提交工作树（设计文档 v1.66：预览域的 `frame-ancestors` 不再写 `[::1]`） | AI(Claude Code) | 局部(TC-CORE-060、TC-CORE-061、TC-CORE-070) | 通过 2/3 · 失败 1 |
 | RUN-376 | 2026-11-04 | 同 RUN-375 | AI(Claude Code) | 局部(TC-CORE-070) + 冒烟级 | 通过 7/9 · 跳过 2 |
+| RUN-377 | 2026-12-20 | 未提交工作树（设计文档 v1.67：设计系统全屏工作台，`apps/web` 新增 `DesignWorkbench.tsx`、`Canvas.tsx` 入口钮与面板槽位改动、两份 i18n 文案；用例正文按新 UI 同步） | AI(Claude Code) | 定向冒烟（无头 Edge，隔离栈） + `pnpm typecheck` + `pnpm --filter @quilt/web build`；未跑套件 | 通过 |
 
 RUN-367 证据：v1.63 的局部轮。改到 `REQ-CORE-050` 的全屏视图，按 §5 跑整套 SURFACES 与 `TC-AGENT-011`，加冒烟级。开跑前 web lint 与 tests 类型检查通过，`check-tokens --lint` 只报目标标签条渐隐遮罩那一条登记过的例外。同一构建，l2 隔离栈串行跑，停栈后跑 install。SURFACES 24 条过 22：`TC-CORE-175` 第 2 步点「清空」、`TC-CORE-187` 第 3 步点输入区正中，各等 30 s 超时，两处都在屏后面（输入框停在底边正中、焦点不在里面）。真实用户先点进输入框才点得到，脚本改成先点进输入框。随后按窗口宽度量了输入框停在底边正中时被屏盖住多少：390×844 盖住 91%、输入区一处都点不到；768～1280 宽盖住 70～75%，输入区露出 88～114 px；1440×900 盖住 79%，露出 68 px。各宽度的截图 `docs/test-runs/run-367-fv-w*.png`（本机）。窄窗口这一档因此改成屏不往上提，见 RUN-368。`TC-AGENT-011` 通过（57 个工具、7 类资源）；冒烟级通过，跳过 2 条要真实模型；install 包 1036 KB，冷启动 3526 ms、二次 1009 ms。日志 `.e2e/l2/run-367.log`（本机）。
 
@@ -4071,6 +4072,8 @@ RUN-374 证据：v1.66 改动前一轮，确认改过的用例在旧版上不过
 RUN-375 证据：改动只在 `apps/api/src/http/preview.ts`：写 `frame-ancestors` 时滤掉主机带方括号的 origin，来源校验的名单不变（`[::1]` 打开的画布照样能调 `/v1`）。api 类型检查通过，l2 隔离栈重启。`TC-CORE-060`、`TC-CORE-061` 通过；`TC-CORE-070` 第 1、2 步通过（`frame-ancestors` 只剩两项，聚焦时控制台 CSP 报错 0 条），第 3 步点「Go to /s2」后等角标换成 `/s2` 超时（证据：`docs/test-runs/run-375-tc-core-070-fail.png`）。查下来与改动无关：`TC-CORE-070` 单跑 3 次全过；按 `ONLY=TC-CORE-060,TC-CORE-061,TC-CORE-070` 这个顺序再跑，改后 2 次都在第 3 步挂，把 `preview.ts` 临时退回改动前再跑 2 次，也都在第 3 步挂（同时控制台各有 1 条 `[::1]` 的 CSP 报错），登 §7。同一顺序改后还有 1 次 `TC-CORE-061` 第 4 步预览里探针是灰色（没等到 CSP 违规上报），改后单跑 3 次、改前按顺序跑 2 次都通过；`frame-ancestors` 只决定谁能嵌这一屏，管不到屏里的违规上报，按偶发记，跑的时候内存交换区已用 10.9 / 12.3 GB。
 
 RUN-376 证据：同一构建，l2 隔离栈。`TC-CORE-070` 单跑通过，控制台 CSP 报错 0 条；冒烟级通过，跳过 2 条要真实模型；停栈后跑 install，包 1041 KB，冷启动 8103 ms、二次 3022 ms。停栈后 3430 / 3431 / 3410 / 3411 都空着。开发实例 :3100 重启后，预览响应头是 `frame-ancestors http://localhost:6688 http://127.0.0.1:6688 http://localhost:3100 http://127.0.0.1:3100`。
+
+RUN-377 证据：v1.67 的定向验证。改动面：`apps/web/src/panels/DesignWorkbench.tsx`（新，全屏三栏工作台）、`apps/web/src/pages/Canvas.tsx`（右上 `ds-entry` 入口钮、`⌥D`、样例卡单击与 `?panel=design` 落到工作台、`panel==='design'` 不再占 `panelBody` 侧栏槽位）、`apps/web/src/i18n/locales/{canvas-page,panels-design}.ts`（`wb.*` 与 `design.*` 文案）。校验：`pnpm typecheck` 干净、`pnpm --filter @quilt/web build` 通过（721 ms，`DesignWorkbench-BY4RCe3s.js` 40.05 kB）。无头 Edge 冒烟在隔离栈（`tsx src/main.ts` 直跑、PGlite 独立数据目录 `.e2e/manual-smoke/data`、端口 3410/3411、`WEB_DIST` 指新构建）上对种子项目 `Smoke`（2 屏）逐项过：`ds-entry` 钮在画布右上（含种子色与版本号）、与 `peer-avatars` 共存；点开 / `⌥D` / 样例卡单击 / `?panel=design` 深链四路都开 `ds-workbench` 且 URL 带 `panel=design`；七个分组导航 `ds-g-brand/colors/font/radius/conventions/presets/advanced` 全在，默认落「品牌」组（`#ds-brief` 可见），各组字段按组出现（颜色组种子色与色板、字体组 `ds-font-source`/`ds-font-url`、高级组 `#ds-md` 与 `assets-panel`）；顶栏 `ds-version`/`ds-save`/`ds-apply-all`/`ds-discard`/`ds-close` 与 AI 生成区 `ds-generate`/`ds-generate-input`/`ds-generate-btn` 齐；脏改流程——种子色改 `#C2410C` → 版本行「版本 1 · 有未保存改动」+ `ds-dirty-dot` → `ds-save` → `ds-apply-ask` → `ds-apply-confirm` → 版本 2，`ds-apply-all` 触发 `apply_design_system` 作业；刷新后 `ds-entry` 显示 v2 无脏点；`ds-close` 关工作台、URL 去 `panel=design`，外壳 `data-panel='closed'`（工作台不占侧栏槽位，预期内）。全程 0 条 JS 错误。**未跑 e2e / 单测套件**：按全量测试审批红线需用户批准；e2e 脚本尚未按新 UI 改（见变更记录与 §7 待办），跑之前会大面积失败，属预期。
 
 明细（仅登非「通过」项）：
 
@@ -4105,6 +4108,7 @@ RUN-376 证据：同一构建，l2 隔离栈。`TC-CORE-070` 单跑通过，控�
 
 ## 7. 遗留问题
 
+- **设计系统工作台（v1.67）e2e 脚本未跟上**：用例正文已按新 UI 改（分组导航、`ds-generate-*`、`ds-entry`、全屏层），但 `tests/e2e/` 里的脚本还按旧右侧面板写——字段 testid 藏在 `ds-g-*` 组后要先点导航、`ds-instruction`/`ds-propose` 改名为 `ds-generate-input`/`ds-generate-btn`、工作台不占 `data-panel` 槽位（开着时 `data-panel='closed'`）、几何断言从「侧栏滑出」改成「全屏层」。跑任何含设计系统步骤的套件前先改脚本，否则大面积失败属预期。交 `测试工程师` 收口。
 - **`TC-CORE-070` 紧跟 `TC-CORE-060`、`TC-CORE-061` 跑时第 3 步屏内跳转不换屏**（RUN-375，改动前同现）：`ONLY=TC-CORE-060,TC-CORE-061,TC-CORE-070` 时 5 次挂 5 次（改后 3 次、改前 2 次），点「Go to /s2」后角标 10 s 内没换成 `/s2`，有一次点击本身等 30 s 超时；单跑与全量顺序（中间隔着别的用例）都通过。没有查到原因，复测时单跑。
 - **聊天回合改屏时模型没带 `jobId`**（RUN-341，`TC-CORE-039` 第 3 步）：改动照常写进屏，修订记为 `agent_ingest`、不记在聊天作业名下，作业的 `revisionIds` 与回执的 `affectedScreenIds` 为空。只跑了这一次，没有重跑；聊天只剩接口入口，没有修。
 - **`TC-PROTO-014` 全量轮里第 2 步链去的线像素不够**（RUN-333）：标记色 17 个、三级文字色 56 个，阈值各 20；平时两种各 41 个。带上前置单跑 2 次与 RUN-334 的 PROTO 整套都是 41 / 41；失败截图上 /s1 与 /s2 之间进出的两条线都画出来了。

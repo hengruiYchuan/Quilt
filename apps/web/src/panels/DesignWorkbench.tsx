@@ -1,0 +1,687 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  fontFamilySchema, fontUrlSchema, globalBlocksOf, parseConventions, withConventions, tokensFromSeed, fontFace,
+  type AssetDto, type ColorMode, type DesignProposalDto, type DesignSystemDto, type FontSource,
+  type Palette, type ProjectDto, type ScreenDto, type Tokens,
+} from '@quilt/core/browser';
+import { api, ApiError } from '@/lib/api';
+import { useToast } from '@/lib/toast';
+import { Button, IconButton, Input, Textarea, cn } from '@/ui/ui';
+import { ConfirmDialog, Overlay, useModal } from '@/ui/modal';
+import { AssetsSection, PaletteSection } from '@/panels/BrandSections';
+import { PresetsSection } from '@/panels/PresetsSection';
+import { StyleGuideCard } from '@/canvas/StyleGuideCard';
+import { FONTS, SYSTEM_FONTS, FONT_SOURCE_OPTIONS, RADIUS, SWATCH_EDGE } from './designOptions';
+import { SAVE_KEYS, drafts, normalized, rebase, same, sameFields, savedFields, type Fields } from './designDraft';
+import { useT } from '@/i18n';
+import panelsMessages from '@/i18n/locales/panels-design';
+import canvasMessages from '@/i18n/locales/canvas-page';
+import commonMessages from '@/i18n/locales/common';
+import { X, Sparkles } from 'lucide-react';
+
+// ---------------------------------------------------------------------------
+// 设计系统工作台（v1.67，REQ-EDIT-003 / REQ-CORE-016）：全屏三栏——左导航 / 中实时预览 / 右属性编辑 + AI 生成与差异。
+// 由 Canvas 以 panel==='design' 打开（ds-entry 钮、⌥D、样例卡单击、旧 ?panel=design 链接都落这里）；
+// 右侧竖排工具栏不再有设计系统项。「保存」「放弃改动」「回刷所有屏」「版本」等全部沿用原 DesignPanel 口径，
+// 草稿 drafts Map 也共用——工作台关掉再开，未保存改动原样回来。
+// ---------------------------------------------------------------------------
+
+type Props = {
+  ds: DesignSystemDto;
+  project: ProjectDto;
+  screens: ScreenDto[];
+  assets: AssetDto[];
+  busyReason: string | false;
+  /** 回刷所有屏（apply_design_system 作业）；与原面板同一路径 */
+  onApplyAll: () => Promise<unknown>;
+  onClose: () => void;
+  /** 保存 / 删除约定 / 素材增删 / 预设套用后重取项目详情 */
+  onSaved: () => void;
+  /** 画布层的作业发起器：propose_design_system 与 edit_screens 都走它 */
+  startJob: (body: unknown, fallback: string) => Promise<JobLike | null>;
+  /** 成功的作业由画布层跟踪；这里需要的只是「发出去了没」与 job.id 用来取产出 */
+  modelRunner: unknown;
+  /** 提案产出回调：AI 差异预览确认写入的内容（conventions + tokens）交给画布层写库后收尾（重生成 / 回刷） */
+  onProposalWrite: (choice: { conventions: string[]; tokens: DesignProposalDto['tokens'] }) => Promise<boolean>;
+  /** 提案写入后的收尾（与原 ProposalDialog 同参） */
+  onProposalFinish: (regenerate: boolean, tokensChanged: boolean) => Promise<void>;
+  /** 外部送来的提案（SSE propose_design_system 成功 → setProposal）——工作台开着时直接显示差异 */
+  incomingProposal: DesignProposalDto | null;
+  onDismissProposal: () => void;
+};
+type JobLike = { id: string };
+
+// 工作台左栏分组（DESIGN.md §画布「设计系统工作台」）：品牌 / 颜色 / 字体 / 圆角 / 约定 / 预设 / 高级
+type GroupId = 'brand' | 'colors' | 'font' | 'radius' | 'conventions' | 'presets' | 'advanced';
+const GROUPS: { id: GroupId; testid: string }[] = [
+  { id: 'brand', testid: 'ds-g-brand' },
+  { id: 'colors', testid: 'ds-g-colors' },
+  { id: 'font', testid: 'ds-g-font' },
+  { id: 'radius', testid: 'ds-g-radius' },
+  { id: 'conventions', testid: 'ds-g-conventions' },
+  { id: 'presets', testid: 'ds-g-presets' },
+  { id: 'advanced', testid: 'ds-g-advanced' },
+];
+
+export function DesignWorkbench(p: Props) {
+  const toast = useToast();
+  const t = useT(panelsMessages);
+  const tc = useT(commonMessages);
+  const tcw = useT(canvasMessages);
+  const tokens = p.ds.tokens as Tokens;
+  const saved = savedFields(p.ds, p.project);
+
+  // ---- 草稿（与原 DesignPanel 完全同一套 drafts 机制：开关工作台、切面板都不丢）----
+  const [form, setForm] = useState<Fields>(() => { const d = drafts.get(p.ds.projectId); return d ? rebase(d.form, d.base, saved, []) : saved; });
+  const set = (patch: Partial<Fields>) => setForm((f) => ({ ...f, ...patch }));
+  const { seed, font, fontSource, fontUrl, radius, md, palette, colorMode, brief } = form;
+  const [fontError, setFontError] = useState<'invalid' | null>(null);
+  const [fontUrlError, setFontUrlError] = useState<'notHttps' | 'missing' | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [askApply, setAskApply] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const applyAll = async () => { setApplying(true); try { await p.onApplyAll(); } finally { setApplying(false); } };
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const applyRef = useRef<HTMLButtonElement>(null);
+  const [savingBrief, setSavingBrief] = useState(false);
+  const [instruction, setInstruction] = useState(() => drafts.get(p.ds.projectId)?.instruction ?? '');
+
+  const baseRef = useRef(saved);
+  const forceRef = useRef<(keyof Fields)[]>([]);
+  const savedKey = JSON.stringify(saved);
+  useEffect(() => {
+    const prev = baseRef.current;
+    baseRef.current = saved;
+    const force = forceRef.current;
+    forceRef.current = [];
+    if (same(prev, saved) && !force.length) return;
+    setForm((f) => rebase(f, prev, saved, force));
+    setFontError(null); setFontUrlError(null);
+  }, [savedKey, p.ds.version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const formRef = useRef(form); formRef.current = form;
+  const instructionRef = useRef(instruction); instructionRef.current = instruction;
+  useEffect(() => {
+    const id = p.ds.projectId;
+    return () => {
+      if (sameFields(formRef.current, baseRef.current) && !instructionRef.current) drafts.delete(id);
+      else drafts.set(id, { form: formRef.current, base: baseRef.current, instruction: instructionRef.current });
+    };
+  }, [p.ds.projectId]);
+
+  const [n, sv] = [normalized(form), normalized(saved)];
+  const tokenDirty = n.seed !== sv.seed || n.font !== sv.font || n.radius !== sv.radius
+    || n.fontSource !== sv.fontSource || (n.fontSource === 'url' && n.fontUrl !== sv.fontUrl)
+    || !same(n.palette, sv.palette) || n.colorMode !== sv.colorMode || !same(globalBlocksOf(n.md), globalBlocksOf(sv.md));
+  const dirty = tokenDirty || n.md !== sv.md;
+
+  const discard = () => {
+    setForm((f) => ({ ...saved, brief: f.brief }));
+    setFontError(null); setFontUrlError(null);
+    requestAnimationFrame(() => closeRef.current?.focus());
+  };
+
+  const save = async () => {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(seed)) { toast(t('design.seedInvalid'), 'error'); return; }
+    const family = fontFamilySchema.safeParse(font);
+    if (!family.success) { setFontError('invalid'); return; }
+    const url = fontSource === 'url' ? fontUrlSchema.safeParse(fontUrl) : null;
+    if (fontSource === 'url' && !url?.success) { setFontUrlError(fontUrl.trim() ? 'notHttps' : 'missing'); return; }
+    setSaving(true);
+    try {
+      await api.designSystem.update(p.ds.projectId, { seedColor: seed.toUpperCase(), fontFamily: family.data, fontSource, fontUrl: url?.success ? url.data : null, radiusScale: radius, palette, colorMode, designMd: md, expectedVersion: p.ds.version });
+      forceRef.current = [...forceRef.current, ...SAVE_KEYS];
+      toast(t('design.saved')); setAskApply(tokenDirty && p.screens.length > 0); p.onSaved();
+    } catch (e) {
+      toast(e instanceof ApiError && e.type === '/errors/version-conflict' ? t('design.versionConflict') : t('saveFailed'), 'error');
+    } finally { setSaving(false); }
+  };
+  const saveBrief = async () => {
+    setSavingBrief(true);
+    try { await api.projects.patch(p.project.id, { brief: brief.trim() }); forceRef.current = [...forceRef.current, 'brief']; toast(t('design.briefSaved')); p.onSaved(); }
+    catch { toast(t('saveFailed'), 'error'); } finally { setSavingBrief(false); }
+  };
+  const [pendingConvention, setPendingConvention] = useState<number | null>(null);
+  const removeConvention = async (i: number) => {
+    try { await api.designSystem.update(p.ds.projectId, { conventions: conventions.filter((_, k) => k !== i), expectedVersion: p.ds.version }); toast(t('design.conventionDeleted')); p.onSaved(); }
+    catch (e) { toast(e instanceof ApiError && e.type === '/errors/version-conflict' ? t('design.versionConflict') : t('deleteFailed'), 'error'); }
+  };
+
+  const conventions = parseConventions(p.ds.designMd);
+  const exemplar = p.screens.find((s) => s.id === p.project.exemplarScreenId) ?? null;
+
+  // ---- AI 生成区（v1.67）：propose_design_system 作业；产出经 SSE 回来（incomingProposal）或本地 job.output 兜底 ----
+  const [genInstruction, setGenInstruction] = useState('');
+  const [genBusy, setGenBusy] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
+  const [localProposal, setLocalProposal] = useState<DesignProposalDto | null>(null);
+  const proposal = p.incomingProposal ?? localProposal;
+
+  const runGenerate = async () => {
+    const text = genInstruction.trim() || p.project.name || brief.trim();
+    setGenBusy(true); setGenError(null);
+    const job = await p.startJob(
+      { kind: 'propose_design_system', input: { instruction: text, runner: p.modelRunner } },
+      tcw('design.proposeFailed'),
+    );
+    setGenBusy(false);
+    if (!job) { setGenError(tcw('design.proposeFailed')); return; }
+    toast(tcw('design.proposing'));
+    // SSE 通常会把产出送回画布层（incomingProposal）；这里兜底直接取 job.output，保证工作台不依赖事件时序
+    try {
+      const { job: full } = await api.jobs.get(job.id);
+      const out = (full.output as { proposal?: DesignProposalDto } | null)?.proposal;
+      if (out && !p.incomingProposal) setLocalProposal(out);
+    } catch { /* SSE 路径会补上；取不到不视为失败 */ }
+  };
+
+  // ---- 实时预览：按当前草稿 tokens 客户端重算，与服务端 tokensFromSeed 同口径 ----
+  // palette 取 palette?.[colorMode] 的扁平键表（服务端 updateDesignSystem 同一写法）；
+  // 暗档只在 palette.dark 存在时给——服务端对 colorMode=dark 无 dark 色板会 400。
+  const draftTokens = useMemo<Tokens>(() => {
+    const mode: ColorMode = palette?.dark ? colorMode : 'light';
+    const family = font.trim() || 'Inter';
+    return tokensFromSeed(/^#[0-9A-Fa-f]{6}$/.test(seed) ? seed : '#000000', {
+      fontFamily: family,
+      fontSource,
+      fontUrl: fontSource === 'url' ? fontUrl.trim() || null : null,
+      radiusScale: radius,
+      palette: palette?.[mode] ?? {},
+      colorMode: mode,
+    });
+  }, [seed, font, fontSource, fontUrl, radius, palette, colorMode]);
+
+  // 预览里的字体要真加载：google / url 来源注入 fontFace 的 <link>；system 不发外链
+  const fontLink = useMemo(() => fontFace(draftTokens.typography).link, [draftTokens]);
+  const canDark = !!palette?.dark;
+  const [previewMode, setPreviewMode] = useState<ColorMode>('light');
+  useEffect(() => { if (!canDark && previewMode === 'dark') setPreviewMode('light'); }, [canDark, previewMode]);
+  const effectivePreviewMode: ColorMode = canDark ? previewMode : 'light';
+  const previewTokens = useMemo<Tokens>(() => {
+    if (effectivePreviewMode === (palette?.dark ? colorMode : 'light')) return draftTokens;
+    // 预览切到与草稿 colorMode 不同的那一档：用同一份 palette 的另一档重算
+    const pm: ColorMode = effectivePreviewMode;
+    return tokensFromSeed(/^#[0-9A-Fa-f]{6}$/.test(seed) ? seed : '#000000', {
+      fontFamily: font.trim() || 'Inter', fontSource, fontUrl: fontSource === 'url' ? fontUrl.trim() || null : null,
+      radiusScale: radius, palette: palette?.[pm] ?? {}, colorMode: pm,
+    });
+  }, [draftTokens, effectivePreviewMode, seed, font, fontSource, fontUrl, radius, palette]);
+
+  // ---- 分组导航：当前组高亮；计数用真实值 ----
+  const [group, setGroup] = useState<GroupId>('brand');
+  const counts: Record<GroupId, number | null> = {
+    brand: null,
+    colors: palette ? Object.keys(palette[colorMode] ?? {}).length : 0,
+    font: null,
+    radius: null,
+    conventions: conventions.length,
+    presets: null,   // 预设数由 PresetsSection 自己拉，不重复请求
+    advanced: p.assets.length,
+  };
+  const groupLabel = (id: GroupId): string => {
+    switch (id) {
+      case 'brand': return t('wb.nav.brand');
+      case 'colors': return t('wb.nav.colors');
+      case 'font': return t('wb.nav.font');
+      case 'radius': return t('wb.nav.radius');
+      case 'conventions': return t('wb.nav.conventions');
+      case 'presets': return t('wb.nav.presets');
+      case 'advanced': return t('wb.nav.advanced');
+    }
+  };
+
+  // ---- 弹层：useModal 管焦点陷阱 / Esc / 焦点归还；工作台根节点拿 slide-in-right 只是为了 e2e 选择器兼容，几何由本类接管 ----
+  const ref = useModal<HTMLDivElement>(p.onClose, undefined, undefined, { initialFocus: 'self' });
+
+  return (
+    <Overlay onClose={p.onClose}>
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('design.title')}
+        data-testid="ds-workbench"
+        tabIndex={-1}
+        className="slide-in-right chrome fixed inset-0 z-40 flex flex-col bg-(--semantic-color-surface-canvas,canvas) outline-none"
+      >
+        {/* 顶栏：面包屑 + 版本徽标 + 保存 + 回刷 + 关闭 */}
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border-subtle px-4">
+          <nav aria-label={t('wb.crumb')} className="flex min-w-0 items-center gap-1.5 type-body text-text-secondary">
+            <span className="truncate font-medium text-text-primary">{p.project.name}</span>
+            <span aria-hidden="true">·</span>
+            <span className="truncate">{t('design.title')}</span>
+          </nav>
+          <span className={cn('shrink-0 rounded-pill px-2.5 py-1 type-caption', dirty ? 'tint-warning' : 'fill text-text-secondary')} data-testid="ds-version">
+            {t(dirty ? 'design.versionDirty' : 'design.version', { version: p.ds.version })}
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            {dirty && <span aria-hidden="true" className="size-2 rounded-full bg-warning" title={t('wb.unsavedDot')} data-testid="ds-dirty-dot" />}
+            <Button size="sm" onClick={discard} data-testid="ds-discard" disabled={!dirty}>{t('design.discard')}</Button>
+            <Button ref={saveRef} size="sm" variant="primary" pending={saving} disabled={!dirty} onClick={save} data-testid="ds-save">{t('design.save')}</Button>
+            <Button ref={applyRef} size="sm" pending={applying} disabled={!!p.busyReason || dirty || applying}
+              title={dirty ? t('design.applyAllSaveFirst') : t('design.applyAllTitle')}
+              onClick={() => void applyAll()} data-testid="ds-apply-all">
+              {t('design.applyAll')}{p.screens.length ? ` ${p.screens.length}` : ''}
+            </Button>
+            <IconButton ref={closeRef} label={tc('close')} size="sm" onClick={p.onClose} data-testid="ds-close"><X size={16} aria-hidden="true" /></IconButton>
+          </div>
+        </header>
+
+        {/* 三栏 */}
+        <div className="flex min-h-0 flex-1">
+          {/* 左：分组导航 */}
+          <nav aria-label={t('wb.navLabel')} className="flex w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border-subtle p-2" data-testid="ds-nav">
+            {GROUPS.map((g) => {
+              const c = counts[g.id];
+              return (
+                <button key={g.id} type="button" data-testid={g.testid} aria-current={group === g.id ? 'true' : undefined}
+                  onClick={() => setGroup(g.id)}
+                  className={cn('flex items-center justify-between gap-2 rounded-md px-3 py-2 text-left type-label focus-ring', group === g.id ? 'fill font-medium text-text-primary' : 'text-text-secondary state-layer')}>
+                  <span className="truncate">{groupLabel(g.id)}</span>
+                  {c !== null && c > 0 && <span className="shrink-0 rounded-pill bg-(--semantic-color-surface-variant,rgba(0,0,0,.06)) px-1.5 type-caption text-text-secondary">{c}</span>}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* 中：实时预览舞台 */}
+          <section aria-label={t('wb.preview')} className="flex min-w-0 flex-1 flex-col items-center gap-3 overflow-y-auto bg-(--semantic-color-surface-canvas,rgba(0,0,0,.03)) p-6" data-testid="ds-preview">
+            {fontLink && <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: fontLink }} />}
+            {canDark && (
+              <div className="seg" role="group" aria-label={t('palette.mode')} data-testid="ds-preview-mode">
+                {(['light', 'dark'] as const).map((m) => (
+                  <button key={m} type="button" aria-pressed={effectivePreviewMode === m} data-testid={`ds-preview-${m}`}
+                    onClick={() => setPreviewMode(m)}
+                    className={cn('px-2.5 py-1 type-caption focus-ring', effectivePreviewMode === m ? '' : 'state-layer')}>
+                    {t(m === 'light' ? 'palette.light' : 'palette.dark')}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="rounded-lg border border-border-subtle bg-(--semantic-color-surface,white) p-4 shadow-sm" data-color-mode={effectivePreviewMode}>
+              <StyleGuideCard tokens={previewTokens} name={p.project.name} palette={palette} colorMode={effectivePreviewMode} assets={p.assets} />
+            </div>
+            <p className="type-caption text-text-secondary">{t('wb.previewHint')}</p>
+          </section>
+
+          {/* 右：当前组属性编辑 + AI 生成 + 差异 */}
+          <section aria-label={t('wb.editor')} className="flex w-[28rem] shrink-0 flex-col border-l border-border-subtle" data-testid="ds-editor">
+            <div className="scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+              {group === 'brand' && <BrandGroup form={form} set={set} tokens={tokens} project={p.project} exemplar={exemplar} savingBrief={savingBrief} onSaveBrief={saveBrief} />}
+              {group === 'colors' && <ColorsGroup form={form} set={set} tokens={tokens} ds={p.ds} />}
+              {group === 'font' && <FontGroup form={form} set={set} fontError={fontError} fontUrlError={fontUrlError} />}
+              {group === 'radius' && <RadiusGroup radius={radius} set={set} />}
+              {group === 'conventions' && <ConventionsGroup ds={p.ds} conventions={conventions} onDelete={setPendingConvention} />}
+              {group === 'presets' && <PresetsSection projectId={p.ds.projectId} version={p.ds.version} busy={dirty} onApplied={() => { p.onSaved(); setAskApply(p.screens.length > 0); }} />}
+              {group === 'advanced' && (
+                <>
+                  <MdGroup md={md} set={set} />
+                  <AssetsSection projectId={p.ds.projectId} items={p.assets} colors={tokens.colors} onChanged={p.onSaved} />
+                </>
+              )}
+            </div>
+
+            {/* AI 生成区（固定在右栏底部） */}
+            <div className="shrink-0 border-t border-border-subtle p-3" data-testid="ds-generate">
+              <div className="mb-2 flex items-center gap-1.5 type-label font-semibold text-text-secondary">
+                <Sparkles size={14} aria-hidden="true" />{t('wb.generate.title')}
+              </div>
+              <Textarea
+                data-testid="ds-generate-input"
+                rows={2}
+                value={genInstruction}
+                onChange={(e) => setGenInstruction(e.target.value)}
+                placeholder={t('wb.generate.placeholder')}
+                aria-label={t('wb.generate.label')}
+              />
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="type-caption text-text-secondary">{t('wb.generate.hint')}</span>
+                <Button size="sm" variant="primary" pending={genBusy} disabled={genBusy} onClick={() => void runGenerate()} data-testid="ds-generate-btn">
+                  {genBusy ? t('wb.generate.busy') : t('wb.generate.button')}
+                </Button>
+              </div>
+              {genError && <p role="alert" className="mt-1.5 type-caption text-error">{genError}</p>}
+            </div>
+
+            {/* 差异预览区：提案来了就在这里渲染（沿用 ds-proposal 等 testid） */}
+            {proposal && (
+              <WorkbenchProposal
+                proposal={proposal}
+                ds={p.ds}
+                busyReason={p.busyReason}
+                screenCount={p.screens.length}
+                onWrite={p.onProposalWrite}
+                onFinish={p.onProposalFinish}
+                onClose={() => { setLocalProposal(null); p.onDismissProposal(); }}
+                // 逐项采纳/舍弃：把 AI 提案落到草稿（不静默覆盖未保存值），全部采纳后仍走「保存」
+                onApplyToDraft={applyProposalToDraft}
+              />
+            )}
+          </section>
+        </div>
+
+        {p.busyReason && <p className="shrink-0 border-t border-border-subtle px-4 py-1.5 text-right type-caption text-warning" data-testid="ds-apply-blocked">{t('design.applyBlocked', { reason: p.busyReason })}</p>}
+      </div>
+
+      {askApply && <ApplyAllDialog count={p.screens.length} blocked={p.busyReason} returnTo={saveRef} fallback={applyRef} onConfirm={() => void applyAll()} onClose={() => setAskApply(false)} />}
+      {pendingConvention !== null && conventions[pendingConvention] !== undefined && (
+        <ConfirmDialog title={t('design.deleteConvention.title')} body={t('design.deleteConvention.body', { text: conventions[pendingConvention] })} confirmLabel={tc('delete')}
+          onCancel={() => setPendingConvention(null)} onConfirm={async () => { const i = pendingConvention; setPendingConvention(null); await removeConvention(i); }} />
+      )}
+    </Overlay>
+  );
+
+  // AI 提案逐项落草稿：与已保存值冲突的项默认舍弃（标出冲突），不静默覆盖用户未保存的手改。
+  // 返回是否全部采纳；采纳项写进 form（仍是草稿，走同一条保存路径）。
+  function applyProposalToDraft(proposal: DesignProposalDto, accepted: { conventions?: boolean; tokens?: Record<string, boolean> }): boolean {
+    const prop = proposal.tokens ?? {};
+    const next: Partial<Fields> = {};
+    const conflicts: string[] = [];
+    // token 三项：seed/font/radius。草稿里该格已被手改且与 AI 值不同 → 冲突，默认舍弃
+    const draftNorm = normalized(formRef.current);
+    const savedNorm = normalized(baseRef.current);
+    if (prop.seedColor && accepted.tokens?.seed !== false) {
+      const ai = prop.seedColor.toUpperCase();
+      if (draftNorm.seed !== savedNorm.seed && draftNorm.seed !== ai) conflicts.push('seed');
+      else next.seed = ai;
+    }
+    if (prop.fontFamily && accepted.tokens?.font !== false) {
+      if (draftNorm.font !== savedNorm.font && draftNorm.font !== prop.fontFamily) conflicts.push('font');
+      else next.font = prop.fontFamily;
+    }
+    if (prop.radiusScale && accepted.tokens?.radius !== false) {
+      if (draftNorm.radius !== savedNorm.radius && draftNorm.radius !== prop.radiusScale) conflicts.push('radius');
+      else next.radius = prop.radiusScale;
+    }
+    // 约定：proposal.conventions 是完整清单（服务端已合并），采纳则替换 DESIGN.md 的约定节
+    if (accepted.conventions !== false && proposal.conventions.length) {
+      next.md = withConventions(formRef.current.md, proposal.conventions);
+    }
+    if (Object.keys(next).length) setForm((f) => ({ ...f, ...next }));
+    if (conflicts.length) toast(t('wb.generate.conflicts', { list: conflicts.join('、') }), 'error');
+    return conflicts.length === 0;
+  }
+}
+
+// ---- 分组编辑器（全部复用原面板的字段与 testid，只是换了容器）----
+
+function BrandGroup({ form, set, tokens, project, exemplar, savingBrief, onSaveBrief }: {
+  form: Fields; set: (p: Partial<Fields>) => void; tokens: Tokens; project: ProjectDto;
+  exemplar: ScreenDto | null; savingBrief: boolean; onSaveBrief: () => void;
+}) {
+  const t = useT(panelsMessages);
+  return (
+    <div className="space-y-5" data-testid="ds-group-brand">
+      {/* 应用简介 */}
+      <div className="space-y-1.5">
+        <label htmlFor="ds-brief" className="block type-label font-semibold text-text-secondary">{t('design.brief.label')}</label>
+        <Textarea id="ds-brief" data-testid="ds-brief" rows={3} value={form.brief} onChange={(e) => set({ brief: e.target.value })} placeholder={t('design.brief.placeholder')} className="resize-y font-normal" />
+        <div className="flex justify-end"><Button size="sm" pending={savingBrief} disabled={form.brief.trim() === project.brief.trim()} onClick={onSaveBrief}>{t('design.brief.save')}</Button></div>
+      </div>
+      {/* 样板屏 */}
+      <div className="fill rounded-md px-3 py-2 type-label" data-testid="ds-exemplar">
+        <span className="text-text-secondary">{t('design.exemplar.label')}</span>{exemplar ? <><b className="text-text-primary">{exemplar.name}</b> <span className="text-text-secondary">{exemplar.route}</span></> : <span className="text-text-secondary">{t('design.exemplar.none')}</span>}
+        <p className="mt-0.5 text-text-secondary">{t('design.exemplar.hint')}</p>
+      </div>
+      {/* 色板总览（6 列色块，点「颜色」组看明细） */}
+      <div>
+        <div className="mb-1.5 type-label font-semibold text-text-secondary">{t('wb.brand.swatches')}</div>
+        <div className="grid grid-cols-6 gap-1">
+          {Object.entries(tokens.colors).map(([k, v]) => <div key={k} title={`${k} ${v}`} className={`h-6 rounded-sm ${SWATCH_EDGE}`} style={{ background: v }} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ColorsGroup({ form, set, tokens, ds }: { form: Fields; set: (p: Partial<Fields>) => void; tokens: Tokens; ds: DesignSystemDto }) {
+  const t = useT(panelsMessages);
+  return (
+    <div className="space-y-5" data-testid="ds-group-colors">
+      {/* 种子色 */}
+      <div className="space-y-1.5">
+        <label htmlFor="ds-seed" className="block type-label font-semibold text-text-secondary">{t('design.seed.label')}</label>
+        <div className="flex items-center gap-2">
+          <input id="ds-seed" type="color" value={/^#[0-9A-Fa-f]{6}$/.test(form.seed) ? form.seed : '#000000'} onChange={(e) => set({ seed: e.target.value.toUpperCase() })} aria-label={t('design.seed.pick')}
+            className="fill h-7.5 w-10 shrink-0 cursor-pointer focus-ring rounded-md p-1 [&::-moz-color-swatch]:rounded-sm [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0" />
+          <Input aria-label={t('design.seed.hex')} value={form.seed} onChange={(e) => set({ seed: e.target.value })} className="font-mono" />
+        </div>
+      </div>
+      <PaletteSection tokens={tokens} palette={form.palette} colorMode={form.colorMode} savedColorMode={ds.colorMode} onChange={(next) => set({ palette: next.palette, colorMode: next.colorMode })} />
+    </div>
+  );
+}
+
+function FontGroup({ form, set, fontError, fontUrlError }: { form: Fields; set: (p: Partial<Fields>) => void; fontError: 'invalid' | null; fontUrlError: 'notHttps' | 'missing' | null }) {
+  const t = useT(panelsMessages);
+  const { font, fontSource, fontUrl } = form;
+  return (
+    <div className="space-y-5" data-testid="ds-group-font">
+      <div className="space-y-1.5">
+        <label htmlFor="ds-font" className="block type-label font-semibold text-text-secondary">{t('design.font.label')}</label>
+        <Input id="ds-font" data-testid="ds-font" list="ds-font-options" value={font} onChange={(e) => { set({ font: e.target.value }); }}
+          placeholder={fontSource === 'system' ? t('design.font.placeholderSystem') : t('design.font.placeholderGoogle')} autoComplete="off" spellCheck={false}
+          aria-invalid={!!fontError} aria-describedby={fontError ? 'ds-font-error' : undefined} />
+        <datalist id="ds-font-options">{(fontSource === 'system' ? SYSTEM_FONTS : FONTS).map((f) => <option key={f} value={f} />)}</datalist>
+        {fontError && <p id="ds-font-error" className="type-label text-error" role="alert">{t(`design.fontError.${fontError}`)}</p>}
+      </div>
+      <fieldset>
+        <legend className="mb-1.5 block type-label font-semibold text-text-secondary">{t('design.fontSource')}</legend>
+        <div className="seg h-9 w-full" data-testid="ds-font-source" data-value={fontSource}>
+          {FONT_SOURCE_OPTIONS.map((s) => (
+            <label key={s} data-state={fontSource === s ? 'checked' : undefined} className={`flex flex-1 basis-0 cursor-pointer items-center justify-center whitespace-nowrap px-1 type-body focus-ring is-field ${fontSource === s ? '' : 'state-layer'}`}>
+              <input type="radio" name="font-source" value={s} className="sr-only" checked={fontSource === s} onChange={() => set({ fontSource: s })} />{t(`options.fontSource.${s}.label`)}
+            </label>
+          ))}
+        </div>
+        <p className="mt-1.5 type-label text-text-secondary">{t(`options.fontSource.${fontSource}.hint`)}</p>
+      </fieldset>
+      {fontSource === 'url' && (
+        <div className="space-y-1.5">
+          <label htmlFor="ds-font-url" className="block type-label font-semibold text-text-secondary">{t('design.fontUrl')}</label>
+          <Input id="ds-font-url" data-testid="ds-font-url" value={fontUrl} onChange={(e) => set({ fontUrl: e.target.value })}
+            placeholder="https://fonts.bunny.net/css?family=manrope:400,600" inputMode="url" autoComplete="off" spellCheck={false} className="font-mono"
+            aria-invalid={!!fontUrlError} aria-describedby={fontUrlError ? 'ds-font-url-error' : undefined} />
+          {fontUrlError && <p id="ds-font-url-error" className="type-label text-error" role="alert">{t(`design.fontUrlError.${fontUrlError}`)}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RadiusGroup({ radius, set }: { radius: Fields['radius']; set: (p: Partial<Fields>) => void }) {
+  const t = useT(panelsMessages);
+  return (
+    <fieldset data-testid="ds-group-radius">
+      <legend className="mb-1.5 block type-label font-semibold text-text-secondary">{t('design.radius')}</legend>
+      <div className="seg h-9 w-full">
+        {RADIUS.map((r) => (
+          <label key={r.key} data-state={radius === r.key ? 'checked' : undefined} className={`flex flex-1 basis-0 cursor-pointer items-center justify-center type-body focus-ring is-field ${radius === r.key ? '' : 'state-layer'}`}>
+            <input type="radio" name="radius" value={r.key} className="sr-only" checked={radius === r.key} onChange={() => set({ radius: r.key })} />{t(`options.radius.${r.key}`)}
+          </label>
+        ))}
+      </div>
+      <p className="mt-1.5 type-caption text-text-secondary">{t('wb.radius.hint')}</p>
+    </fieldset>
+  );
+}
+
+function ConventionsGroup({ ds, conventions, onDelete }: { ds: DesignSystemDto; conventions: string[]; onDelete: (i: number) => void }) {
+  const t = useT(panelsMessages);
+  const tc = useT(commonMessages);
+  return (
+    <div className="space-y-1.5" data-testid="ds-group-conventions">
+      <div className="block type-label font-semibold text-text-secondary">{t('design.conventions.title', { count: conventions.length })}</div>
+      {conventions.length === 0 ? <p className="type-label text-text-secondary">{t('design.conventions.empty')}</p> : (
+        <ul className="flex flex-col gap-1" data-testid="ds-conventions">
+          {conventions.map((c, i) => (
+            <li key={i} className="fill flex items-start justify-between gap-2 rounded-md px-2 py-1.5 type-label">
+              <span className="min-w-0 flex-1 leading-(--semantic-typography-body-line-height) [overflow-wrap:anywhere]">{c}</span>
+              <button type="button" aria-label={t('design.conventions.deleteLabel', { text: c })} onClick={() => onDelete(i)} className="shrink-0 rounded-md px-1 text-text-secondary state-layer focus-ring">{tc('delete')}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="type-caption text-text-secondary">{t('wb.conventions.hint')}</p>
+      <span className="sr-only">{ds.version}</span>
+    </div>
+  );
+}
+
+function MdGroup({ md, set }: { md: string; set: (p: Partial<Fields>) => void }) {
+  const t = useT(panelsMessages);
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor="ds-md" className="block type-label font-semibold text-text-secondary">{t('design.md')}</label>
+      <textarea id="ds-md" value={md} onChange={(e) => set({ md: e.target.value })} rows={18} className="fill w-full resize-y focus-ring rounded-md border border-transparent p-2 font-mono type-label leading-relaxed text-text-primary [overflow-wrap:anywhere]" />
+    </div>
+  );
+}
+
+// ---- 差异预览（沿用 ProposalDialog 的两步形态与全部 testid，扩展为逐项采纳）----
+// MERC-135 可能扩展 proposal 字段（palette / designMd diff）；这里按 DesignProposalDto 现有契约做 typed adapter，
+// 未知字段忽略——后端落地后只需在 normalizeProposal 里补映射。
+
+function WorkbenchProposal({ proposal, ds, busyReason, screenCount, onWrite, onFinish, onClose, onApplyToDraft }: {
+  proposal: DesignProposalDto; ds: DesignSystemDto; busyReason: string | false; screenCount: number;
+  onWrite: (choice: { conventions: string[]; tokens: DesignProposalDto['tokens'] }) => Promise<boolean>;
+  onFinish: (regenerate: boolean, tokensChanged: boolean) => Promise<void>;
+  onClose: () => void;
+  onApplyToDraft: (p: DesignProposalDto, accepted: { conventions?: boolean; tokens?: Record<string, boolean> }) => boolean;
+}) {
+  const tr = useT(panelsMessages);
+  const tc = useT(commonMessages);
+  const tokens = ds.tokens as Tokens;
+  const existing = parseConventions(ds.designMd);
+  // 逐项采纳状态：约定一整块 + token 三格各自独立（v1.67 扩展：每项可单独采纳/舍弃）
+  const [keepConventions, setKeepConventions] = useState(true);
+  const [keepTokens, setKeepTokens] = useState<Record<string, boolean>>({});
+  const [step, setStep] = useState<'preview' | 'regenerate'>('preview');
+  const [pending, setPending] = useState<'write' | 'skip' | 'regenerate' | null>(null);
+  const t = proposal.tokens ?? {};
+  const tokenRows: { key: 'seed' | 'font' | 'radius'; from: string; to: string }[] = [];
+  if (t.seedColor) tokenRows.push({ key: 'seed', from: ds.seedColor, to: t.seedColor });
+  if (t.fontFamily) tokenRows.push({ key: 'font', from: tokens.typography.fontFamily, to: t.fontFamily });
+  if (t.radiusScale) {
+    const to = RADIUS.find((r) => r.key === t.radiusScale);
+    tokenRows.push({ key: 'radius', from: tr(`options.radius.${RADIUS.find((r) => r.md === tokens.radius.md)?.key ?? 'default'}`), to: to ? tr(`options.radius.${to.key}`) : t.radiusScale });
+  }
+  const acceptedTokens = Object.fromEntries(tokenRows.filter((r) => keepTokens[r.key] !== false).map((r) => [r.key, true]));
+  const conventionsChanged = keepConventions && JSON.stringify(proposal.conventions) !== JSON.stringify(existing);
+  const tokensChanged = tokenRows.some((r) => keepTokens[r.key] !== false);
+  const nothing = !conventionsChanged && !tokensChanged;
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const skipRef = useRef<HTMLButtonElement>(null);
+  const finishing = useRef(false);
+  const finish = async (regenerate: boolean) => {
+    if (finishing.current) return;
+    finishing.current = true;
+    setPending(regenerate ? 'regenerate' : 'skip');
+    try { await onFinish(regenerate, tokensChanged); } finally { setPending(null); }
+  };
+  const confirm = async () => {
+    setPending('write');
+    // 先落草稿（不静默覆盖冲突项），再走原有「写入设计系统」路径——与未保存手改共存，保存时才真正落库
+    onApplyToDraft(proposal, { conventions: keepConventions, tokens: acceptedTokens });
+    const choiceConventions = keepConventions ? proposal.conventions : existing;
+    const choiceTokens = tokensChanged ? {
+      ...(t.seedColor && acceptedTokens.seed ? { seedColor: t.seedColor } : {}),
+      ...(t.fontFamily && acceptedTokens.font ? { fontFamily: t.fontFamily } : {}),
+      ...(t.radiusScale && acceptedTokens.radius ? { radiusScale: t.radiusScale } : {}),
+    } : undefined;
+    const ok = await onWrite({ conventions: choiceConventions, tokens: choiceTokens as DesignProposalDto['tokens'] });
+    setPending(null);
+    if (!ok) { requestAnimationFrame(() => confirmRef.current?.focus()); return; }
+    if (proposal.regenerate && conventionsChanged && screenCount > 0) setStep('regenerate'); else await finish(false);
+  };
+  useEffect(() => { if (step === 'regenerate') skipRef.current?.focus(); }, [step]);
+  const dismiss = step === 'regenerate' ? () => { void finish(false); } : onClose;
+  const batches = Math.ceil(screenCount / 20);
+  return (
+    <div className="shrink-0 border-t border-border-subtle" data-testid="ds-proposal">
+      {step === 'preview' ? (
+        <div className="max-h-72 space-y-3 overflow-y-auto p-3">
+          {proposal.summary && <p className="type-label text-text-secondary">{proposal.summary}</p>}
+          {/* 约定块：整体采纳/舍弃 */}
+          <div>
+            <label className="mb-1 flex items-center gap-2 type-label font-semibold text-text-secondary">
+              <input type="checkbox" checked={keepConventions} onChange={(e) => setKeepConventions(e.target.checked)} className="size-3.5 accent-(--semantic-color-action-link)" />
+              {tr('proposal.conventions')}
+            </label>
+            {proposal.conventions.length === 0 ? <p className="type-label text-text-secondary">{tr('proposal.none')}</p> : (
+              <ul className="mt-1 flex flex-col gap-1">
+                {proposal.conventions.map((c, i) => {
+                  const isNew = !existing.includes(c);
+                  return (
+                    <li key={i} className="flex items-start gap-2 type-label">
+                      <span className="min-w-0 flex-1 leading-(--semantic-typography-body-line-height) [overflow-wrap:anywhere]">{c}{isNew && <span className="tint-link ml-1 rounded-sm px-1.5 type-caption">{tr('proposal.isNew')}</span>}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {existing.filter((c) => !proposal.conventions.includes(c)).length > 0 && (
+              <p className="mt-1 type-caption text-text-secondary">{tr('proposal.removing', { list: existing.filter((c) => !proposal.conventions.includes(c)).join(tr('proposal.listSeparator')) })}</p>
+            )}
+          </div>
+          {/* token 逐项：每项独立采纳/舍弃 */}
+          {tokenRows.length > 0 && (
+            <div>
+              <div className="mb-1 type-label font-semibold text-text-secondary">{tr('proposal.tokens')}</div>
+              <ul className="grid grid-cols-[minmax(3rem,max-content)_1fr_auto] items-center gap-x-2 gap-y-1 type-label">
+                {tokenRows.map((r) => {
+                  const on = keepTokens[r.key] !== false;
+                  return (
+                    <li key={r.key} className="col-span-3 grid grid-cols-subgrid items-center">
+                      <label className="flex items-center gap-1.5 text-text-secondary">
+                        <input type="checkbox" checked={on} onChange={(e) => setKeepTokens((k) => ({ ...k, [r.key]: e.target.checked }))} className="size-3.5 accent-(--semantic-color-action-link)" />
+                        {tr(`proposal.token.${r.key}`)}
+                      </label>
+                      <span className="flex items-center gap-2">
+                        {r.key === 'seed' ? <><span className={`inline-block size-4 rounded-sm ${SWATCH_EDGE}`} style={{ background: r.from }} /><span>{r.from}</span><span className="text-text-secondary">→</span><span className={`inline-block size-4 rounded-sm ${SWATCH_EDGE}`} style={{ background: r.to }} /><span>{r.to}</span></> : <><span>{r.from}</span><span className="text-text-secondary">→</span><span>{r.to}</span></>}
+                      </span>
+                      <span className={cn('type-caption', on ? 'text-(--semantic-color-action-link)' : 'text-text-secondary')}>{on ? tr('wb.proposal.accept') : tr('wb.proposal.discard')}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          <div className="flex justify-end gap-2 border-t border-border-subtle pt-2">
+            <Button size="sm" onClick={onClose}>{tc('cancel')}</Button>
+            <Button ref={confirmRef} size="sm" variant="primary" data-testid="ds-proposal-confirm" pending={pending === 'write'} disabled={nothing} onClick={() => void confirm()}>{tr('proposal.confirm')}</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="p-3">
+          <p className="type-label text-text-secondary">{batches > 1 ? tr('proposal.regenerateBodyBatches', { count: screenCount, batches }) : tr('proposal.regenerateBody', { count: screenCount })}</p>
+          {busyReason && <p className="mt-1 text-warning" data-testid="ds-proposal-blocked">{tr('proposal.regenerateBlocked', { reason: busyReason })}</p>}
+          <div className="mt-2 flex justify-end gap-2">
+            <Button size="sm" ref={skipRef} data-testid="ds-proposal-write-only" pending={pending === 'skip'} disabled={!!pending} onClick={() => void finish(false)}>{tr('proposal.skip')}</Button>
+            <Button size="sm" variant="primary" data-testid="ds-proposal-regenerate" pending={pending === 'regenerate'} disabled={!!busyReason || !!pending} onClick={() => void finish(true)}>{tr('proposal.regenerate', { count: screenCount })}</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- 保存后问一次「回刷所有屏？」（与原 DesignPanel 的 ApplyAllDialog 相同）----
+function ApplyAllDialog({ count, blocked, returnTo, fallback, onConfirm, onClose }: { count: number; blocked: string | false; returnTo: React.RefObject<HTMLButtonElement | null>; fallback: React.RefObject<HTMLButtonElement | null>; onConfirm: () => void; onClose: () => void }) {
+  const ref = useModal<HTMLDivElement>(onClose, returnTo, fallback);
+  const t = useT(panelsMessages);
+  return (
+    <Overlay onClose={onClose}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="ds-apply-title" data-testid="ds-apply-ask" tabIndex={-1}
+        className="sheet w-full max-w-xs p-5 fade-up outline-none">
+        <h2 id="ds-apply-title" className="type-heading3 font-semibold">{t('design.applyAsk.title')}</h2>
+        <p className="mt-1 type-label text-text-secondary">{t('design.applyAsk.body', { count })}</p>
+        {blocked && <p className="mt-2 type-label text-warning" data-testid="ds-apply-ask-blocked">{t('design.applyBlocked', { reason: blocked })}</p>}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button size="sm" onClick={onClose}>{t('design.applyAsk.later')}</Button>
+          <Button size="sm" variant="primary" data-testid="ds-apply-confirm" disabled={!!blocked} onClick={() => { onConfirm(); onClose(); }}>{t('design.applyAsk.confirm', { count })}</Button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}

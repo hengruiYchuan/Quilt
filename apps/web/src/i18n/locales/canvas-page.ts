@@ -92,6 +92,9 @@ export default defineMessages('canvas-page', {
     fitTooBig: '内容太大，最小缩放也装不下全部，用小地图或找屏（{{key}}）定位',
   },
   design: {
+    entry: '设计系统',
+    entryHint: '打开设计系统工作台（{{key}}）',
+    unsaved: '有未保存的改动',
     proposeFailed: '提炼失败',
     proposing: '正在提炼约定…',
     updated: '设计系统已更新',
@@ -120,7 +123,6 @@ export default defineMessages('canvas-page', {
       descSelected_other: '把选中的 {{count}} 屏里点了没反应的按钮和表单，交给 AI 接到该去的那一屏上。会改屏、按屏计费',
       descAll: '屏里那些点了没反应的按钮和表单，让 AI 判断它们各自该去哪一屏并接上，原型就能连着点下去。先选中几屏可只修这几屏。会改屏、按屏计费',
     },
-    design: { label: '设计系统', desc: '看/改这个项目的色板、字体、圆角、应用简介、约定与 DESIGN.md，可一键回刷所有屏' },
     newScreen: { label: '新建屏幕', desc: '在可见区中心放一个新屏落点，然后在下方输入框描述它；双击画布空白处也能放。屏数、版数、模型都在输入框里选' },
     newComponent: {
       label: '新建组件',
@@ -271,6 +273,9 @@ export default defineMessages('canvas-page', {
     updated: 'Design system updated',
     conflict: 'The design system was updated elsewhere; refresh and try again',
     writeFailed: 'Write failed',
+    entry: 'Design system',
+    entryHint: 'Design system — open the design workbench ({{key}})',
+    unsaved: 'Unsaved changes',
   },
   tools: {
     fit: { label: 'Fit view', desc: 'Zoom the canvas to fit every screen and the style guide card in view' },
@@ -294,7 +299,6 @@ export default defineMessages('canvas-page', {
       descSelected_other: 'Have AI connect the unresponsive buttons and forms in the {{count}} selected screens to the screens they should open. Edits screens; billed per screen',
       descAll: 'Have AI work out where each unresponsive button and form should go and connect it, so the prototype can be clicked through. Select screens first to fix only those. Edits screens; billed per screen',
     },
-    design: { label: 'Design system', desc: 'View and edit this project’s palette, fonts, corner radius, app brief, conventions and DESIGN.md, and re-apply to all screens in one click' },
     newScreen: { label: 'New screen', desc: 'Place a spot for a new screen in the center of the view, then describe it in the composer below; double-clicking empty canvas works too. Choose the screen count, versions and model in the composer' },
     newComponent: {
       label: 'New component',

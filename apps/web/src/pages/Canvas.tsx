@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowLeft, Bot, Component, Crosshair, Download, Fullscreen, History, Layers, LayoutList, Link2, Map as MapIcon, Maximize2, MousePointerClick, NotebookPen, Palette, Plus, Search, Settings, SquareStack, Star, TextCursorInput, Trash2, Waypoints, X } from 'lucide-react';
+import { ArrowLeft, Bot, Component, Crosshair, Download, Fullscreen, History, Layers, LayoutList, Link2, Map as MapIcon, Maximize2, MousePointerClick, NotebookPen, Plus, Search, Settings, SquareStack, Star, TextCursorInput, Trash2, Waypoints, X } from 'lucide-react';
 import { LINK_REPAIR_PROMPT, CONVENTIONS_REGENERATE_PROMPT, DEVICE_SIZE, MAX_SUBTREE_BLOCKS, failureText, missingPagePrompt, type ComponentDto, type ProjectDetailDto, type JobDto, type JobEventDto, type ScreenDto, type Tokens, type Runner, type ScreenCount, type DesignProposalDto, type StatesProposalDto } from '@quilt/core/browser';
 import { api, ApiError, loadConfig, subscribeProjectEvents, type LiveState } from '@/lib/api';
 import { useToast } from '@/lib/toast';
@@ -36,6 +36,7 @@ import { reconcileJobs, settleJob, progressText } from '@/canvas/jobTracker';
 import { DeleteDialog, MissingDialog, NewComponentDialog, VariantDialog } from '@/canvas/dialogs';
 import { applySelect, type ElementSelection, type SelectMessage } from '@/canvas/frameMessages';
 import { RevisionPanel } from '@/panels/RevisionPanel';
+import { drafts as designDrafts, sameFields, savedFields } from '@/panels/designDraft';
 import type { ElementSel, DirectEdit, InspectorKeys } from '@/panels/InspectorPanel';
 import { AgentJobsPanel } from '@/panels/AgentJobsPanel';
 import { getLocale, tOf, useLocale, useT, type Locale } from '@/i18n';
@@ -47,13 +48,11 @@ import inspectMessages from '@/i18n/locales/panels-inspect';
 // 低频的面板与弹层按需加载（PERF-3 v1.06）：首屏不解析它们。画布空闲两秒后预取，真用到时多半已在缓存里；
 // 面板槽位在载入期间占位成同一个框、居中转圈，载入后原地出现，不跳
 const loadSettings = () => import('@/settings/SettingsModal');
-const loadDesign = () => import('@/panels/DesignPanel');
+const loadDesign = () => import('@/panels/DesignWorkbench');
 const loadInspector = () => import('@/panels/InspectorPanel');
-const loadProposal = () => import('@/panels/ProposalDialog');
 const SettingsModal = lazy(() => loadSettings().then((m) => ({ default: m.SettingsModal })));
-const DesignPanel = lazy(() => loadDesign().then((m) => ({ default: m.DesignPanel })));
+const DesignPanel = lazy(() => loadDesign().then((m) => ({ default: m.DesignWorkbench })));
 const InspectorPanel = lazy(() => loadInspector().then((m) => ({ default: m.InspectorPanel })));
-const ProposalDialog = lazy(() => loadProposal().then((m) => ({ default: m.ProposalDialog })));
 const PanelLoading = () => <div className="flex flex-1 items-center justify-center"><Spinner /></div>;
 
 type Panel = 'revisions' | 'design' | 'inspect' | 'agent' | 'screens' | null;
@@ -602,7 +601,7 @@ function CanvasPage() {
   // 画布撤销栈（⌘Z，undo.ts）：位置改动与检查器的直改共用。拖动落库、多选排列在 positions.ts 的 usePositionUndo，这里只接线
   const undoStack = useUndoStack(toast);
   // 预取按需加载的面板与弹层（见文件顶部）
-  useEffect(() => { const t = setTimeout(() => { void loadSettings(); void loadDesign(); void loadInspector(); void loadProposal(); }, 2000); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => { void loadSettings(); void loadDesign(); void loadInspector(); }, 2000); return () => clearTimeout(t); }, []);
   const { onMove, arrange } = usePositionUndo({ drafts, screensRef, components, setDetail, refresh, toast, pushStep: undoStack.push, undo: () => void undoStack.undo() });
   // 检查器直改的撤销（v0.95）：回溯到改前那一版，expectedRevisionId 是这次直改落下的修订——之后被别的写入改过就不撤，免得把后来的改动一起冲掉。
   // 回溯只把当前版指回改前那一版（v1.43），连按 ⌘Z 时下一步比对的正是它。
@@ -726,12 +725,8 @@ function CanvasPage() {
     catch (e) { toast(t('screen.forkFailed', { reason: e instanceof ApiError ? (e.problem as { errors?: { message: string }[] }).errors?.[0]?.message ?? e.problem.title : t('load.unreachable') }), 'error'); }
     finally { setForking(false); }
   };
-  // REQ-EDIT-003：设计系统只显式改——面板里的一句话指令建 propose_design_system 作业，成功后弹预览
-  const propose = async (instruction: string) => {
-    const job = await startJob({ kind: 'propose_design_system', input: { instruction, runner: modelRunner } }, t('design.proposeFailed'));
-    if (job) toast(t('design.proposing'));
-  };
-  // 提案「确认写入」即落库（v0.78）；返回是否写成——写不成提案弹层留着，可以再点一次
+  // REQ-EDIT-003：设计系统提案由工作台内的 AI 生成区发起（propose_design_system 作业），SSE 成功后产出送回这里
+  // 提案「确认写入」即落库（v0.78）；返回是否写成——写不成差异预览留着，可以再点一次
   const writeProposal = async (choice: { conventions: string[]; tokens: DesignProposalDto['tokens'] }): Promise<boolean> => {
     if (!detail) return false;
     try {
@@ -762,6 +757,12 @@ function CanvasPage() {
   // 输入框的停靠与收起（useComposerChrome）：输入框停的边与大小换算成画布安全区（--chrome-*）；全屏视图的停靠与收起单独记一份（PAGE-FULLVIEW）
   const { composerVisible, showComposer, toggleComposer, composerDock } = useComposerChrome(fullView ? null : focusedId, composerRef, fullView ? 'fullview' : 'canvas');
   const openDesign = () => { if (panel === 'design') setPanel(null); else { setSelectedIds([]); setPanel('design'); } };
+  // ds-entry 钮上的未保存点：工作台草稿与已保存值不一致时亮（草稿在 drafts Map 里，工作台关掉也在）
+  const dsDirty = useMemo(() => {
+    if (!detail) return false;
+    const d = designDrafts.get(projectId);
+    return !!d && !sameFields(d.form, d.base);
+  }, [detail, projectId]);
   // 交互态与选择元素态互斥，退出任一都回到静态截图（卡片本来的样子）。
   // 从交互态切进来时若已在屏内跳转过，先把 iframe 拉回这张卡片自己的那一屏——
   // 否则选中的元素属于别的屏，与卡片截图对不上。
@@ -885,7 +886,7 @@ function CanvasPage() {
     Backspace: elementDeletable ? removeElement : deletable ? () => setConfirmDelete(true) : undefined,
   };
   const alted: Record<string, (() => void) | undefined> = {
-    KeyD: openDesign,
+    KeyD: openDesign, // ⌥D 是设计系统工作台的次要入口（主入口是右上角 ds-entry 钮）
     KeyT: () => setPanel(panel === 'agent' ? null : 'agent'),
     KeyR: selected && !focusedId ? () => setPanel(panel === 'revisions' ? null : 'revisions') : undefined,
     KeyG: () => canvasApi.current?.createAtCenter(),
@@ -999,7 +1000,6 @@ function CanvasPage() {
       { id: 'composer', label: composerVisible ? t('tools.composer.hide') : t('tools.composer.show'), hint: `${CMD}/`, desc: t('tools.composer.desc'), icon: <TextCursorInput size={ICON} />, active: composerVisible, testId: 'toggle-composer', onSelect: toggleComposer },
       { id: 'inspect', label: inspectArmed ? t('tools.inspect.on') : t('tools.inspect.label'), hint: `${CMD}E`, desc: t('tools.inspect.desc'), icon: <Crosshair size={ICON} />, active: inspectArmed, onSelect: toggleInspect },
       { id: 'repair', label: t('tools.repair.label'), desc: selectedScreens.length ? t('tools.repair.descSelected', { count: selectedScreens.length }) : t('tools.repair.descAll'), icon: <Link2 size={ICON} />, testId: 'repair-links', unavailable: jobBlocked, onSelect: repairLinks },
-      { id: 'design', label: t('tools.design.label'), hint: `${ALT}D`, desc: t('tools.design.desc'), icon: <Palette size={ICON} />, active: panel === 'design', onSelect: openDesign },
     ],
     [
       { id: 'new-screen', label: t('tools.newScreen.label'), hint: `${ALT}G`, desc: t('tools.newScreen.desc'), icon: <Plus size={ICON} />, testId: 'new-screen', unavailable: generating ? generateBusy : false, onSelect: () => canvasApi.current?.createAtCenter() },
@@ -1038,7 +1038,8 @@ function CanvasPage() {
 
   const panelBody = !detail ? null
     : panel === 'revisions' && selected ? <RevisionPanel screen={selected} onClose={() => setPanel(null)} onRestored={refresh} />
-    : panel === 'design' ? <DesignPanel ds={detail.designSystem} project={detail.project} screens={allScreens} assets={detail.assets} busyReason={busyReason} onClose={() => setPanel(null)} onSaved={refresh} onApplyAll={applyDesignSystem} onPropose={(i) => propose(i)} />
+    // 设计系统（v1.67）：全屏工作台走 portal 弹层，不进右侧面板槽位——panel==='design' 仍作开关状态（⌥D / 样例卡 / 旧链接同路）
+    : panel === 'design' ? null
     : panel === 'screens' ? <ScreensPanel screens={screens} links={surfaceLinks} busy={busyScreens} onPick={(id) => reveal({ kind: 'screen', id })} onClose={() => setPanel(null)} />
     : panel === 'agent' ? <AgentJobsPanel projectId={projectId} screens={allScreens} components={components} runners={runners} onClose={() => setPanel(null)} onChanged={refresh} />
     : panel === 'inspect' && focusedComponent ? <InspectorPanel component={focusedComponent} sel={elementSel} sels={elementSels} onRemoveSel={deselectElement} routes={screens.map((s) => s.route)} busy={busyComponents.has(focusedComponent.id)} keysRef={inspectorKeys} onDirectEdit={onDirectEdit} tokens={tokens} onPathPick={(qid) => canvasApi.current?.pick(qid)} onPathPeek={(qid) => canvasApi.current?.peek(qid)} onClose={() => setPanel(null)} onEdited={() => { setElementSels([]); refresh(); }} />
@@ -1065,8 +1066,20 @@ function CanvasPage() {
         {detail && surface && <SurfaceSwitcher projectId={projectId} surfaces={detail.surfaces} current={surface} screenCounts={screenCounts} onSwitch={(id) => switchSurface(id)} onChanged={() => refresh()} />}
         {detail && <ViewToggle full={fullView} onChange={setView} label={tf('view.label')} canvasLabel={tf('view.canvas')} fullLabel={tf('view.full')} hint={tf('view.hint', { key: `${ALT}F` })} />}
       </TopNav>
-      {/* 协作者头像（v1.32 REQ-CORE-048）：顶栏右侧那一行、工具栏上方；跟随时视口四周描他的颜色，顶部中央写正在跟随谁 */}
-      <PeerAvatars className="absolute right-3 top-3 z-30" people={people} following={following} onFollow={follow.toggle} describe={describePeer} />
+      {/* 设计系统入口（v1.67）与协作者头像（v1.32 REQ-CORE-048）同一行：入口在左、头像在右 */}
+      <div className="absolute right-3 top-3 z-30 flex items-center gap-2">
+        {detail && (
+          <button type="button" data-testid="ds-entry" onClick={openDesign}
+            title={t('design.entryHint', { key: `${ALT}D` })}
+            className="chrome state-layer focus-ring flex items-center gap-2 rounded-md px-3 py-1.5 type-label text-text-primary">
+            <span aria-hidden="true" className="size-3.5 rounded-sm border border-border-subtle" style={{ background: detail.designSystem.seedColor }} />
+            {t('design.entry')}
+            <span className="text-text-secondary">v{detail.designSystem.version}</span>
+            {dsDirty && <span className="size-1.5 rounded-full bg-warning" aria-label={t('design.unsaved')} />}
+          </button>
+        )}
+        <PeerAvatars people={people} following={following} onFollow={follow.toggle} describe={describePeer} />
+      </div>
       {followed && (
         <div aria-hidden="true" data-testid="follow-frame" className="pointer-events-none absolute inset-0 z-20 shadow-[inset_0_0_0_2px_var(--c)]" style={{ ['--c' as string]: collabColor(followed.person.color) }}>
           <span className="chrome absolute left-1/2 top-16 inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 type-label font-medium text-text-primary">
@@ -1153,7 +1166,8 @@ function CanvasPage() {
       {/* 项目没到手时只留三个本机开关与设置可用，其余写明为什么用不了；全屏视图没有工具栏，工具在设备台上方那一行 */}
       {!fullView && <CanvasToolbar groups={ready ? tools : tools.map((g) => g.map((t) => (['composer', 'minimap', 'links', 'settings'].includes(t.id) ? t : { ...t, unavailable: pendingReason })))} />}
       {panelBody && <div key={panel} ref={panelRef} className="chrome slide-in-right absolute bottom-4 right-[var(--rail-w)] top-16 z-20 flex w-[var(--panel-w)] flex-col overflow-hidden rounded-lg"><Suspense fallback={<PanelLoading />}>{panelBody}</Suspense></div>}
-      {proposal && detail && <Suspense fallback={null}><ProposalDialog proposal={proposal} ds={detail.designSystem} busyReason={busyReason} screenCount={allScreens.length} batches={Math.ceil(allScreens.length / MAX_TARGETS)} onWrite={writeProposal} onFinish={finishProposal} onClose={() => setProposal(null)} /></Suspense>}
+      {/* 设计系统工作台（v1.67）：全屏弹层；提案产出（SSE / 本地兜底）都在里面渲染差异 */}
+      {panel === 'design' && detail && <Suspense fallback={null}><DesignPanel ds={detail.designSystem} project={detail.project} screens={allScreens} assets={detail.assets} busyReason={busyReason} onClose={() => setPanel(null)} onSaved={refresh} onApplyAll={applyDesignSystem} startJob={startJob} modelRunner={modelRunner} onProposalWrite={writeProposal} onProposalFinish={finishProposal} incomingProposal={proposal} onDismissProposal={() => setProposal(null)} /></Suspense>}
       {newComponentOpen && <NewComponentDialog onCreate={createComponent} onClose={() => setNewComponentOpen(false)} />}
       {finderOpen && detail && <ScreenFinder screens={allScreens} components={fullView ? NONE : canvasComponents} links={detail.links} busy={busyScreens} surfaces={detail.surfaces} currentSurfaceId={surface?.id ?? null} onPick={(pick) => { setFinderOpen(false); pickFound(pick); }} onClose={() => setFinderOpen(false)} />}
       {variantFor && <VariantDialog base={variantFor} onCreate={createVariant} onClose={() => setVariantFor(null)} />}
