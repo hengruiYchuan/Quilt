@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  fontFamilySchema, fontUrlSchema, globalBlocksOf, parseConventions, withConventions, tokensFromSeed, fontFace,
+  fontFamilySchema, fontUrlSchema, globalBlocksOf, parseConventions, tokensFromSeed, fontFace,
   type AssetDto, type ColorMode, type DesignProposalDto, type DesignSystemDto, type FontSource,
   type Palette, type ProjectDto, type ScreenDto, type Tokens,
 } from '@quilt/core/browser';
@@ -35,8 +35,8 @@ type Props = {
   /** 回刷所有屏（apply_design_system 作业）；与原面板同一路径 */
   onApplyAll: () => Promise<unknown>;
   onClose: () => void;
-  /** 保存 / 删除约定 / 素材增删 / 预设套用后重取项目详情 */
-  onSaved: () => void;
+  /** 保存 / 删除约定 / 素材增删 / 预设套用后重取项目详情；返回详情供调用方确认已落地（写库要用新 version） */
+  onSaved: () => Promise<unknown> | void;
   /** 画布层的作业发起器：propose_design_system 与 edit_screens 都走它 */
   startJob: (body: unknown, fallback: string) => Promise<JobLike | null>;
   /** 成功的作业由画布层跟踪；这里需要的只是「发出去了没」与 job.id 用来取产出 */
@@ -211,19 +211,24 @@ export function DesignWorkbench(p: Props) {
     requestAnimationFrame(() => closeRef.current?.focus());
   };
 
-  const save = async () => {
-    if (!/^#[0-9A-Fa-f]{6}$/.test(seed)) { toast(t('design.seedInvalid'), 'error'); return; }
+  // 保存成功返回 true（并等 refresh 落地，保证后续写库拿到新 version）；失败 false
+  const save = async (): Promise<boolean> => {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(seed)) { toast(t('design.seedInvalid'), 'error'); return false; }
     const family = fontFamilySchema.safeParse(font);
-    if (!family.success) { setFontError('invalid'); return; }
+    if (!family.success) { setFontError('invalid'); return false; }
     const url = fontSource === 'url' ? fontUrlSchema.safeParse(fontUrl) : null;
-    if (fontSource === 'url' && !url?.success) { setFontUrlError(fontUrl.trim() ? 'notHttps' : 'missing'); return; }
+    if (fontSource === 'url' && !url?.success) { setFontUrlError(fontUrl.trim() ? 'notHttps' : 'missing'); return false; }
     setSaving(true);
     try {
       await api.designSystem.update(p.ds.projectId, { seedColor: seed.toUpperCase(), fontFamily: family.data, fontSource, fontUrl: url?.success ? url.data : null, radiusScale: radius, palette, colorMode, designMd: md, expectedVersion: p.ds.version });
       forceRef.current = [...forceRef.current, ...SAVE_KEYS];
-      toast(t('design.saved')); setAskApply(tokenDirty && p.screens.length > 0); p.onSaved();
+      toast(t('design.saved'));
+      const fresh = await p.onSaved();
+      if (p.screens.length && tokenDirty) setAskApply(true);
+      return !!fresh;
     } catch (e) {
       toast(e instanceof ApiError && e.type === '/errors/version-conflict' ? t('design.versionConflict') : t('saveFailed'), 'error');
+      return false;
     } finally { setSaving(false); }
   };
   const saveBrief = async () => {
@@ -242,31 +247,75 @@ export function DesignWorkbench(p: Props) {
 
   // ---- AI 生成区（v1.67）：propose_design_system 作业（mode="generate"，MERC-135）；产出经 SSE 回来（incomingProposal）或本地 job.output 兜底 ----
   const [genInstruction, setGenInstruction] = useState('');
-  const [genBusy, setGenBusy] = useState(false);
-  const [genError, setGenError] = useState<string | null>(null);
+  // 作业状态机（MERC-136 复审）：queued/running 显示生成中，succeeded 出差异，failed 显示 errorClass+原因并可重试，cancelled 收起
+  const [genJob, setGenJob] = useState<{ id: string; status: 'queued' | 'running' } | null>(null);
+  const [genError, setGenError] = useState<{ cls?: string; msg?: string } | null>(null);
   const [localProposal, setLocalProposal] = useState<DesignProposalDto | null>(null);
   // 统一归一化：revise 与 generate 两种形状都进 GenerateProposal 视图
   const proposal = useMemo(() => normalizeProposal(p.incomingProposal ?? localProposal), [p.incomingProposal, localProposal]);
+  const genBusy = genJob !== null;
+  // 轮询 effect 的闭包里要读最新 incomingProposal（SSE 可能比轮询先送到），用 ref 避免陈旧快照
+  const incomingRef = useRef(p.incomingProposal); incomingRef.current = p.incomingProposal;
+
+  // 脏草稿闸（MERC-136 复审）：有未保存手改时，生成 / 应用提案前先要求「保存或放弃」，避免 AI 值静默覆盖手改
+  const [dirtyGate, setDirtyGate] = useState<{ kind: 'generate' | 'confirm'; run: () => void } | null>(null);
+  const guardDirty = (kind: 'generate' | 'confirm', run: () => void) => {
+    if (dirty) { setDirtyGate({ kind, run }); return; }
+    run();
+  };
 
   const runGenerate = async () => {
     const text = genInstruction.trim() || p.project.name || brief.trim();
-    setGenBusy(true); setGenError(null);
+    setGenError(null); setLocalProposal(null);
     const job = await p.startJob(
       // mode="generate"：MERC-135 契约——产出整套设计系统草案（brief/seedColor/palette/colorMode/font*/radiusScale/conventions/designMd/sampleScreen）。
       // 共享 jobInputSchemas 由后端子单扩展；在其合入前多余字段会被 zod 剥掉、退化为 revise 语义，前端两种形状都能渲染。
       { kind: 'propose_design_system', input: { instruction: text, runner: p.modelRunner, mode: 'generate' } },
       tcw('design.proposeFailed'),
     );
-    setGenBusy(false);
-    if (!job) { setGenError(tcw('design.proposeFailed')); return; }
+    if (!job) { setGenError({ msg: tcw('design.proposeFailed') }); return; }
     toast(tcw('design.proposing'));
-    // SSE 通常会把产出送回画布层（incomingProposal）；这里兜底直接取 job.output，保证工作台不依赖事件时序
-    try {
-      const { job: full } = await api.jobs.get(job.id);
-      const out = (full.output as { proposal?: DesignProposalDto } | null)?.proposal;
-      if (out && !p.incomingProposal) setLocalProposal(out);
-    } catch { /* SSE 路径会补上；取不到不视为失败 */ }
+    // 进入跟踪：轮询 job 直到终态；SSE 的 incomingProposal 仍是差异的主通道，这里负责状态与失败兜底
+    setGenJob({ id: job.id, status: 'queued' });
   };
+
+  // 跟踪 propose_design_system 作业直至终态：每 ~1.6s 取一次 job，succeeded 读 output.proposal（SSE 没送到时兜底），
+  // failed/cancelled 收状态并给原因。卸载或换作业时清掉。
+  useEffect(() => {
+    if (!genJob) return;
+    const jobId = genJob.id;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      try {
+        const { job } = await api.jobs.get(jobId);
+        if (stop) return;
+        if (job.status === 'queued' || job.status === 'running') {
+          const st = job.status;
+          setGenJob((g) => (g && g.id === jobId ? { id: g.id, status: st } : g));
+          timer = setTimeout(tick, 1600);
+          return;
+        }
+        // 终态
+        setGenJob(null);
+        if (job.status === 'succeeded') {
+          const out = job.output as { proposal?: DesignProposalDto; errorClass?: string; message?: string } | null;
+          const prop = out?.proposal;
+          if (prop) { if (!incomingRef.current) setLocalProposal(prop); }
+          else setGenError({ cls: out?.errorClass, msg: out?.message ?? tcw('design.proposeFailed') });
+        } else if (job.status === 'failed') {
+          const out = job.output as { errorClass?: string; message?: string } | null;
+          setGenError({ cls: out?.errorClass, msg: out?.message ?? tcw('design.proposeFailed') });
+        }
+        // cancelled：静默收起
+      } catch {
+        if (!stop) timer = setTimeout(tick, 3000); // 取不到（网络抖动）退避重试，不丢跟踪
+      }
+    };
+    timer = setTimeout(tick, 600);
+    return () => { stop = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [genJob?.id]);
 
   // ---- 实时预览：按当前草稿 tokens 客户端重算，与服务端 tokensFromSeed 同口径 ----
   // palette 取 palette?.[colorMode] 的扁平键表（服务端 updateDesignSystem 同一写法）；
@@ -428,12 +477,18 @@ export function DesignWorkbench(p: Props) {
                 aria-label={t('wb.generate.label')}
               />
               <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="type-caption text-text-secondary">{t('wb.generate.hint')}</span>
-                <Button size="sm" variant="primary" pending={genBusy} disabled={genBusy} onClick={() => void runGenerate()} data-testid="ds-generate-btn">
-                  {genBusy ? t('wb.generate.busy') : t('wb.generate.button')}
-                </Button>
+                <span className="type-caption text-text-secondary" data-testid="ds-generate-status">
+                  {genBusy ? t(genJob?.status === 'running' ? 'wb.generate.running' : 'wb.generate.queued') : t('wb.generate.hint')}
+                </span>
+                {genError && !genBusy ? (
+                  <Button size="sm" variant="primary" onClick={() => guardDirty('generate', () => void runGenerate())} data-testid="ds-generate-retry">{t('wb.generate.retry')}</Button>
+                ) : (
+                  <Button size="sm" variant="primary" pending={genBusy} disabled={genBusy} onClick={() => guardDirty('generate', () => void runGenerate())} data-testid="ds-generate-btn">
+                    {genBusy ? t('wb.generate.busy') : t('wb.generate.button')}
+                  </Button>
+                )}
               </div>
-              {genError && <p role="alert" className="mt-1.5 type-caption text-error">{genError}</p>}
+              {genError && !genBusy && <p role="alert" className="mt-1.5 type-caption text-error" data-testid="ds-generate-error">{genError.cls ? `[${genError.cls}] ` : ''}{genError.msg ?? tcw('design.proposeFailed')}</p>}
             </div>
 
             {/* 差异预览区：提案来了就在这里渲染（沿用 ds-proposal 等 testid） */}
@@ -444,11 +499,10 @@ export function DesignWorkbench(p: Props) {
                 briefFrom={saved.brief}
                 busyReason={p.busyReason}
                 screenCount={p.screens.length}
+                onGuardConfirm={(run) => guardDirty('confirm', run)}
                 onWrite={p.onProposalWrite}
                 onFinish={p.onProposalFinish}
                 onClose={() => { setLocalProposal(null); p.onDismissProposal(); }}
-                // 逐项采纳/舍弃：把 AI 提案落到草稿（不静默覆盖未保存值），全部采纳后仍走「保存」
-                onApplyToDraft={applyProposalToDraft}
               />
             )}
           </section>
@@ -462,73 +516,18 @@ export function DesignWorkbench(p: Props) {
         <ConfirmDialog title={t('design.deleteConvention.title')} body={t('design.deleteConvention.body', { text: conventions[pendingConvention] })} confirmLabel={tc('delete')}
           onCancel={() => setPendingConvention(null)} onConfirm={async () => { const i = pendingConvention; setPendingConvention(null); await removeConvention(i); }} />
       )}
+
+      {/* 脏草稿闸：生成 / 应用提案前，未保存手改必须先「保存」或「放弃」，不静默覆盖（MERC-136 复审） */}
+      {dirtyGate && <DirtyGateDialog gate={dirtyGate} saving={saving} onSaveContinue={async () => {
+        const run = dirtyGate.run;
+        const ok = await save();           // 保存并等 refresh：拿到新 version 再写提案
+        if (ok) { setDirtyGate(null); run(); }
+        // 保存失败：留在闸里，草稿仍脏，用户可改完再保存或放弃
+      }} onDiscardContinue={() => {
+        const run = dirtyGate.run; setDirtyGate(null); discard(); run();
+      }} onClose={() => setDirtyGate(null)} />}
     </Overlay>
   );
-
-  // AI 提案逐项落草稿：与已保存值冲突的项默认舍弃（标出冲突），不静默覆盖用户未保存的手改。
-  // generate 模式（MERC-135）覆盖整套字段：brief/seedColor/palette+colorMode/font 三件组/radiusScale/designMd；
-  // fontSource:'url' 与 fontUrl 原子绑定（契约），palette.colorMode=dark 无 dark 色板回落 light。
-  // 返回是否全部采纳；采纳项写进 form（仍是草稿，走同一条保存路径）。
-  function applyProposalToDraft(proposal: GenerateProposal, accepted: Record<string, boolean>): boolean {
-    const next: Partial<Fields> = {};
-    const conflicts: string[] = [];
-    const draftNorm = normalized(formRef.current);
-    const savedNorm = normalized(baseRef.current);
-    // 冲突判定：草稿该格已被手改（≠已保存）且 ≠ AI 值 → 冲突，默认舍弃；否则采纳 AI 值
-    const take = <K extends keyof Fields>(key: K, ai: Fields[K]): boolean => {
-      if (accepted[key as string] === false) return false;
-      const d = draftNorm[key], s = savedNorm[key];
-      if (!same(d, s) && !same(d, ai)) { conflicts.push(key); return false; }
-      next[key] = ai; return true;
-    };
-    // brief 不进 design-system 草稿：它走 PATCH /projects，在 confirm 时由 onWrite 直接写（见 writeProposal），
-    // 落库后 refresh → rebase 会把 form.brief 同步成新值；用户自己未保存的 brief 编辑不被覆盖。
-    if (proposal.seedColor) take('seed', proposal.seedColor);
-    if (proposal.fontFamily) take('font', proposal.fontFamily);
-    if (proposal.radiusScale) take('radius', proposal.radiusScale);
-    // 字体来源三件组原子：fontSource + fontUrl 一起进（url 必须配 fontUrl，normalize 已保证）
-    if (proposal.fontSource && accepted.fontsrc !== false) {
-      const aiSource = proposal.fontSource, aiUrl = proposal.fontUrl ?? '';
-      const dSrc = draftNorm.fontSource, sSrc = savedNorm.fontSource;
-      const dUrl = draftNorm.fontUrl, sUrl = savedNorm.fontUrl;
-      const srcConflict = !same(dSrc, sSrc) && dSrc !== aiSource;
-      const urlConflict = aiSource === 'url' && !same(dUrl, sUrl) && dUrl !== aiUrl;
-      if (srcConflict || urlConflict) conflicts.push('fontsrc');
-      else { next.fontSource = aiSource; next.fontUrl = aiSource === 'url' ? aiUrl : ''; }
-    }
-    // 色板 + colorMode 原子（colorMode=dark 必须有 palette.dark，normalize 已回落）
-    if (proposal.palette && accepted.palette !== false) {
-      const aiPal = proposal.palette, aiMode = proposal.colorMode ?? 'light';
-      const dPal = draftNorm.palette, sPal = savedNorm.palette;
-      const dMode = draftNorm.colorMode, sMode = savedNorm.colorMode;
-      const palConflict = !same(dPal, sPal) && !same(dPal, aiPal);
-      const modeConflict = !same(dMode, sMode) && dMode !== aiMode;
-      if (palConflict || modeConflict) conflicts.push('palette');
-      else { next.palette = aiPal; next.colorMode = aiMode; }
-    } else if (proposal.colorMode && accepted.colormode !== false) {
-      // 只给了 colorMode 没给 palette：单独采纳色彩模式（要求当前/新 palette 有 dark）
-      const aiMode = proposal.colorMode;
-      const cur = next.palette ?? draftNorm.palette;
-      if (aiMode === 'dark' && !cur?.dark) { /* 无 dark 色板，不采纳 */ }
-      else {
-        const dMode = draftNorm.colorMode, sMode = savedNorm.colorMode;
-        if (!same(dMode, sMode) && dMode !== aiMode) conflicts.push('colormode');
-        else next.colorMode = aiMode;
-      }
-    }
-    // DESIGN.md 整份替换：草稿 md 被手改过 → 冲突默认舍弃（保住用户未保存的 md 编辑）
-    if (proposal.designMd && accepted.md !== false) {
-      const dMd = draftNorm.md, sMd = savedNorm.md;
-      if (!same(dMd, sMd) && dMd !== proposal.designMd) conflicts.push('md');
-      else next.md = proposal.designMd;
-    } else if (!proposal.designMd && accepted.conventions !== false && proposal.conventions.length) {
-      // revise 形状 / generate 未给 designMd：约定清单走 withConventions 并进现有 md
-      next.md = withConventions(formRef.current.md, proposal.conventions);
-    }
-    if (Object.keys(next).length) setForm((f) => ({ ...f, ...next }));
-    if (conflicts.length) toast(t('wb.generate.conflicts', { list: conflicts.join('、') }), 'error');
-    return conflicts.length === 0;
-  }
 }
 
 // ---- 分组编辑器（全部复用原面板的字段与 testid，只是换了容器）----
@@ -682,12 +681,13 @@ type ProposalItem = {
   to: ReactNode;
 };
 
-function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, onWrite, onFinish, onClose, onApplyToDraft }: {
+function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, onGuardConfirm, onWrite, onFinish, onClose }: {
   proposal: GenerateProposal; ds: DesignSystemDto; briefFrom: string; busyReason: string | false; screenCount: number;
+  /** 应用前的脏草稿闸：有未保存手改时先请用户保存/放弃，再执行传入的 confirm（MERC-136 复审） */
+  onGuardConfirm: (run: () => void) => void;
   onWrite: (choice: ProposalWrite) => Promise<boolean>;
   onFinish: (regenerate: boolean, tokensChanged: boolean) => Promise<void>;
   onClose: () => void;
-  onApplyToDraft: (p: GenerateProposal, accepted: Record<string, boolean>) => boolean;
 }) {
   const tr = useT(panelsMessages);
   const tc = useT(commonMessages);
@@ -745,9 +745,6 @@ function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, o
   // 项是否存在：on() 默认 true，必须先确认这一项真的出现在 diff 里，避免给不存在的项写库（如空 conventions 被当采纳清空）
   const has = (k: string) => items.some((i) => i.key === k);
   const anyCheckable = items.some((i) => i.checkable);
-  // acceptedMap 必须给每个可勾选项一个显式 true/false：applyProposalToDraft 用 `=== false` 判舍弃，
-  // 缺项（undefined）会被当成采纳——未勾选的项绝不能漏进草稿。
-  const acceptedMap = Object.fromEntries(items.filter((i) => i.checkable).map((i) => [i.key, on(i.key)]));
   const tokensChanged = items.some((i) => i.checkable && on(i.key) && ['seed', 'palette', 'colormode', 'font', 'fontsrc', 'radius'].includes(i.key));
   const nothing = !anyCheckable || items.filter((i) => i.checkable).every((i) => !on(i.key));
 
@@ -760,10 +757,10 @@ function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, o
     setPending(regenerate ? 'regenerate' : 'skip');
     try { await onFinish(regenerate, tokensChanged); } finally { setPending(null); }
   };
+  // 单一路径（MERC-136 复审）：采纳子集一次性 PUT（+brief PATCH），不再另写草稿——写库后 refresh→rebase 会把
+  // 未动过的草稿格同步成新值。dirty 时先过闸（保存/放弃）再写，杜绝静默覆盖未保存手改。
   const confirm = async () => {
     setPending('write');
-    // 先落草稿（冲突项由 applyProposalToDraft 内部默认舍弃），再组装被采纳字段走写库
-    onApplyToDraft(proposal, acceptedMap);
     const w: ProposalWrite = {};
     if (has('conventions') && on('conventions') && !mdTo) w.conventions = proposal.conventions;
     if (has('md') && on('md') && mdTo) w.designMd = mdTo;
@@ -781,6 +778,7 @@ function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, o
     const conventionsTouched = (has('md') && on('md') && !!mdTo) || (has('conventions') && on('conventions') && !mdTo && JSON.stringify(proposal.conventions) !== JSON.stringify(existing));
     if (proposal.regenerate && conventionsTouched && screenCount > 0) setStep('regenerate'); else await finish(false);
   };
+  const requestConfirm = () => onGuardConfirm(() => void confirm());
   useEffect(() => { if (step === 'regenerate') skipRef.current?.focus(); }, [step]);
   const batches = Math.ceil(screenCount / 20);
   return (
@@ -814,7 +812,7 @@ function WorkbenchProposal({ proposal, ds, briefFrom, busyReason, screenCount, o
           )}
           <div className="flex justify-end gap-2 border-t border-border-subtle pt-2">
             <Button size="sm" onClick={onClose}>{tc('cancel')}</Button>
-            <Button ref={confirmRef} size="sm" variant="primary" data-testid="ds-proposal-confirm" pending={pending === 'write'} disabled={nothing} onClick={() => void confirm()}>{tr('proposal.confirm')}</Button>
+            <Button ref={confirmRef} size="sm" variant="primary" data-testid="ds-proposal-confirm" pending={pending === 'write'} disabled={nothing} onClick={requestConfirm}>{tr('proposal.confirm')}</Button>
           </div>
         </div>
       ) : (
@@ -864,6 +862,36 @@ function ConventionsDiff({ existing, next, tr }: { existing: string[]; next: str
       </span>
       {removed.length > 0 && <span className="type-caption text-text-secondary">{tr('proposal.removing', { list: removed.join(tr('proposal.listSeparator')) })}</span>}
     </span>
+  );
+}
+
+// ---- 脏草稿闸（MERC-136 复审）：生成 / 应用 AI 提案前，未保存手改须先保存或放弃 ----
+// 三选一：保存并继续（写库拿新 version 再执行）/ 放弃改动并继续（草稿回已保存值，无冲突）/ 取消。
+function DirtyGateDialog({ gate, saving, onSaveContinue, onDiscardContinue, onClose }: {
+  gate: { kind: 'generate' | 'confirm' };
+  saving: boolean;
+  onSaveContinue: () => void | Promise<void>;
+  onDiscardContinue: () => void;
+  onClose: () => void;
+}) {
+  const ref = useModal<HTMLDivElement>(onClose);
+  const t = useT(panelsMessages);
+  const tc = useT(commonMessages);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Overlay onClose={onClose}>
+      <div ref={ref} role="alertdialog" aria-modal="true" aria-labelledby="ds-dirtygate-title" data-testid="ds-dirty-gate" tabIndex={-1}
+        className="sheet w-full max-w-xs p-5 fade-up outline-none">
+        <h2 id="ds-dirtygate-title" className="type-heading3 font-semibold">{t('wb.dirtyGate.title')}</h2>
+        <p className="mt-1 type-label text-text-secondary">{t(gate.kind === 'generate' ? 'wb.dirtyGate.bodyGenerate' : 'wb.dirtyGate.bodyConfirm')}</p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <Button size="sm" onClick={onClose}>{tc('cancel')}</Button>
+          <Button size="sm" variant="ghost" data-testid="ds-dirty-gate-discard" disabled={busy} onClick={onDiscardContinue}>{t('wb.dirtyGate.discardAndContinue')}</Button>
+          <Button size="sm" variant="primary" data-testid="ds-dirty-gate-save" pending={busy || saving} disabled={busy}
+            onClick={async () => { setBusy(true); try { await onSaveContinue(); } finally { setBusy(false); } }}>{t('wb.dirtyGate.saveAndContinue')}</Button>
+        </div>
+      </div>
+    </Overlay>
   );
 }
 
